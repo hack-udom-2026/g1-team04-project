@@ -124,6 +124,18 @@ CREATE INDEX IF NOT EXISTS idx_payments_order ON payments(order_id);
 CREATE INDEX IF NOT EXISTS idx_expenses_spent ON expenses(spent_at);
 CREATE INDEX IF NOT EXISTS idx_expenses_category ON expenses(category);
 
+CREATE TABLE IF NOT EXISTS reviews (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  comment TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (order_id, product_id)
+);
+CREATE INDEX IF NOT EXISTS idx_reviews_product ON reviews(product_id);
+
 CREATE TABLE IF NOT EXISTS sessions (
   token TEXT PRIMARY KEY,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -175,6 +187,18 @@ const positiveInt = (value) => {
   const n = asNumber(value);
   return Number.isInteger(n) && n > 0 ? n : null;
 };
+
+const normalizeEmail = (value) =>
+  String(value === undefined || value === null ? "" : value)
+    .replace(/[\u0000-\u001F\u007F\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF]/g, "")
+    .replace(/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/g, "")
+    .toLowerCase()
+    .trim()
+    .slice(0, 150);
+
+const normalizePassword = (value) =>
+  String(value === undefined || value === null ? "" : value)
+    .replace(/[\u0000-\u001F\u007F\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF]/g, "");
 
 async function hashPassword(password) {
   const salt = crypto.getRandomValues(new Uint8Array(16));
@@ -233,15 +257,16 @@ app.get("/api/health", (req, res) => res.json({ ok: true }));
 app.post("/api/auth/register", async (req, res) => {
   const body = req.body || {};
   const full_name = text(body.full_name, 100);
-  const email = text(body.email, 150).toLowerCase();
-  if (!full_name || !/^\S+@\S+\.\S+$/.test(email) || typeof body.password !== "string" || body.password.length < 6) {
+  const email = normalizeEmail(body.email);
+  const password = normalizePassword(body.password);
+  if (!full_name || !/^\S+@\S+\.\S+$/.test(email) || password.length < 6) {
     return res.status(400).json({ error: "กรอกชื่อ อีเมล และรหัสผ่านอย่างน้อย 6 ตัวอักษร" });
   }
   const exists = await env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first();
   if (exists) {
     return res.status(409).json({ error: "อีเมลนี้มีอยู่แล้ว" });
   }
-  const password_hash = await hashPassword(body.password);
+  const password_hash = await hashPassword(password);
   const user = await env.DB.prepare(
     "INSERT INTO users (full_name, email, password_hash) VALUES (?, ?, ?) RETURNING id, full_name, email, role, created_at"
   ).bind(full_name, email, password_hash).first();
@@ -250,14 +275,15 @@ app.post("/api/auth/register", async (req, res) => {
 
 app.post("/api/auth/login", async (req, res) => {
   const body = req.body || {};
-  const email = text(body.email, 150).toLowerCase();
-  if (!email || typeof body.password !== "string") {
+  const email = normalizeEmail(body.email);
+  const password = normalizePassword(body.password);
+  if (!email || !password) {
     return res.status(400).json({ error: "กรอกอีเมลและรหัสผ่าน" });
   }
   const user = await env.DB.prepare(
     "SELECT id, full_name, email, role, password_hash FROM users WHERE email = ?"
   ).bind(email).first();
-  if (!user || !(await checkPassword(body.password, user.password_hash))) {
+  if (!user || !(await checkPassword(password, user.password_hash))) {
     return res.status(401).json({ error: "อีเมลหรือรหัสผ่านไม่ถูกต้อง" });
   }
   const token = toHex(crypto.getRandomValues(new Uint8Array(32)));
@@ -273,11 +299,26 @@ app.get("/api/auth/me", async (req, res) => {
   }
 });
 
+app.get("/api/users", async (req, res) => {
+  const me = await requireUser(req, res);
+  if (!me) return;
+  if (me.role !== "admin") {
+    return res.status(403).json({ error: "เฉพาะผู้ดูแลเท่านั้นที่ดูรายชื่อผู้ใช้ได้" });
+  }
+  const rows = await env.DB.prepare(
+    "SELECT id, full_name, email, role, created_at FROM users ORDER BY id"
+  ).all();
+  res.json(rows.results);
+});
+
 app.put("/api/users/:id/role", async (req, res) => {
   const me = await requireUser(req, res);
   if (!me) return;
   if (me.role !== "admin") {
-    return res.status(403).json({ error: "เฉพาะ admin เท่านั้น" });
+    return res.status(403).json({ error: "กำหนดบทบาทผู้ใช้ได้เฉพาะผู้ดูแลเท่านั้น ผู้ซื้อและผู้ขายเปลี่ยนบทบาทไม่ได้" });
+  }
+  if (Number(req.params.id) === Number(me.id)) {
+    return res.status(400).json({ error: "ผู้ดูแลเปลี่ยนบทบาทของตัวเองไม่ได้ เพื่อป้องกันการสูญเสียสิทธิ์ผู้ดูแล" });
   }
   const role = text(req.body?.role);
   if (!["customer", "seller", "admin"].includes(role)) {
@@ -335,19 +376,39 @@ app.delete("/api/categories/:id", async (req, res) => {
 
 app.get("/api/products", async (req, res) => {
   const rows = await env.DB.prepare(
-    "SELECT p.*, c.name AS category_name FROM products p JOIN categories c ON c.id = p.category_id ORDER BY p.id"
+    `SELECT p.*, c.name AS category_name,
+      (SELECT COUNT(*) FROM reviews r WHERE r.product_id = p.id) AS review_count,
+      (SELECT AVG(r.rating) FROM reviews r WHERE r.product_id = p.id) AS review_average
+     FROM products p JOIN categories c ON c.id = p.category_id ORDER BY p.id`
   ).all();
   res.json(rows.results);
 });
 
 app.get("/api/products/:id", async (req, res) => {
   const row = await env.DB.prepare(
-    "SELECT p.*, c.name AS category_name FROM products p JOIN categories c ON c.id = p.category_id WHERE p.id = ?"
+    `SELECT p.*, c.name AS category_name,
+      (SELECT COUNT(*) FROM reviews r WHERE r.product_id = p.id) AS review_count,
+      (SELECT AVG(r.rating) FROM reviews r WHERE r.product_id = p.id) AS review_average
+     FROM products p JOIN categories c ON c.id = p.category_id WHERE p.id = ?`
   ).bind(req.params.id).first();
   if (!row) {
     return res.status(404).json({ error: "ไม่พบสินค้า" });
   }
   res.json(row);
+});
+
+app.get("/api/products/:id/reviews", async (req, res) => {
+  const rows = await env.DB.prepare(
+    "SELECT id, rating, comment, created_at FROM reviews WHERE product_id = ? ORDER BY id DESC"
+  ).bind(req.params.id).all();
+  const items = rows.results;
+  const count = items.length;
+  const average = count ? items.reduce((sum, review) => sum + review.rating, 0) / count : null;
+  res.json({
+    items: items,
+    count: count,
+    average: average === null ? null : Math.round(average * 10) / 10
+  });
 });
 
 app.post("/api/products", async (req, res) => {
@@ -465,7 +526,26 @@ app.get("/api/orders", async (req, res) => {
   const seller = me.role === "seller" || me.role === "admin";
   const stmt = env.DB.prepare(`SELECT * FROM orders ${seller ? "" : "WHERE user_id = ? "}ORDER BY id DESC`);
   const rows = seller ? await stmt.all() : await stmt.bind(me.id).all();
-  res.json(rows.results);
+  const orders = rows.results;
+  const ids = orders.map((order) => order.id);
+  if (ids.length) {
+    const placeholders = ids.map(() => "?").join(",");
+    const items = await env.DB.prepare(
+      `SELECT oi.*, p.image_url FROM order_items oi
+       LEFT JOIN products p ON p.id = oi.product_id
+       WHERE oi.order_id IN (${placeholders}) ORDER BY oi.id`
+    ).bind(...ids).all();
+    const grouped = new Map();
+    for (const item of items.results) {
+      const list = grouped.get(item.order_id) || [];
+      list.push(item);
+      grouped.set(item.order_id, list);
+    }
+    for (const order of orders) {
+      order.items = grouped.get(order.id) || [];
+    }
+  }
+  res.json(orders);
 });
 
 app.get("/api/orders/:id", async (req, res) => {
@@ -477,7 +557,9 @@ app.get("/api/orders/:id", async (req, res) => {
   if (!order) {
     return res.status(404).json({ error: "ไม่พบคำสั่งซื้อ" });
   }
-  const items = await env.DB.prepare("SELECT * FROM order_items WHERE order_id = ? ORDER BY id").bind(order.id).all();
+  const items = await env.DB.prepare(
+    "SELECT oi.*, p.image_url FROM order_items oi LEFT JOIN products p ON p.id = oi.product_id WHERE oi.order_id = ? ORDER BY oi.id"
+  ).bind(order.id).all();
   const payments = await env.DB.prepare("SELECT * FROM payments WHERE order_id = ? ORDER BY id").bind(order.id).all();
   res.json({ ...order, items: items.results, payments: payments.results });
 });

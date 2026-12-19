@@ -1,15 +1,5 @@
 const STORAGE_KEY = "smileshop.data.v2";
-
-const defaultProducts = [
-  { id: "PD-001", code: "PD-001", name: "เสื้อยืดคอกลมผ้าคอตตอน", image: "", category: "เสื้อผ้า", desc: "เนื้อผ้านุ่ม ระบายอากาศดี ตัดเย็บเรียบร้อย เหมาะสำหรับใส่ทุกวัน มีหลายไซส์ให้เลือก", cost: 150, price: 290, initialStock: 24, stock: 24, lowStock: 5, tag: "แนะนำ", tone: "thumb--a", icon: "i-box" },
-  { id: "PD-002", code: "PD-002", name: "หูฟังบลูทูธแบบไร้สาย", image: "", category: "อิเล็กทรอนิกส์", desc: "เสียงชัดเจน แบตเตอรี่ใช้งานได้นาน เชื่อมต่อเร็ว รองรับทุกอุปกรณ์", cost: 750, price: 1290, initialStock: 12, stock: 12, lowStock: 5, tag: "ขายดี", tone: "thumb--b", icon: "i-layers" },
-  { id: "PD-003", code: "PD-003", name: "ชุดแก้วน้ำสไตล์มินิมอล", image: "", category: "ของใช้ในบ้าน", desc: "แก้ว ceramic ผิวด้าน รูปทรงเรียบง่าย เหมาะกับทุกสไตล์การตกแต่งบ้าน", cost: 250, price: 450, initialStock: 30, stock: 30, lowStock: 8, tag: "ใหม่", tone: "thumb--c", icon: "i-home" },
-  { id: "PD-004", code: "PD-004", name: "โลชั่นบำรุงผิวสูตรธรรมชาติ", image: "", category: "ความงาม", desc: "สูตรอ่อนโยน ไม่มีแอลกอฮอล์ ให้ความชุ่มชื้นยาวนาน เหมาะกับทุกสภาพผิว", cost: 200, price: 390, initialStock: 8, stock: 8, lowStock: 10, tag: "โปรโมชัน", tone: "thumb--d", icon: "i-star" },
-  { id: "PD-005", code: "PD-005", name: "กระเป๋าผ้าใส่ของได้หลายใบ", image: "", category: "เสื้อผ้า", desc: "ผ้าหนาทน ใส่ของได้เยอะ มีช่องซิปด้านใน พกพาสะดวกทุกวัน", cost: 180, price: 350, initialStock: 16, stock: 16, lowStock: 5, tag: "", tone: "thumb--e", icon: "i-box" },
-  { id: "PD-006", code: "PD-006", name: "สายชาร์จ TYPE-C ความยาว 1.5 ม.", image: "", category: "อิเล็กทรอนิกส์", desc: "ชาร์จเร็ว รองรับกำลังไฟสูง ความยาวกำลังดี ใช้งานได้ทุกอุปกรณ์", cost: 90, price: 199, initialStock: 42, stock: 42, lowStock: 10, tag: "", tone: "thumb--f", icon: "i-layers" },
-  { id: "PD-007", code: "PD-007", name: "ปลอกหมอนผ้าฝ้าย 2 ชิ้น", image: "", category: "ของใช้ในบ้าน", desc: "ผ้าฝ้าย 100% นุ่มสบาย ซักง่าย ไม่ยุบตัว แถมมา 2 ชิ้นในชุดเดียว", cost: 160, price: 299, initialStock: 0, stock: 0, lowStock: 5, tag: "", tone: "thumb--g", icon: "i-home" },
-  { id: "PD-008", code: "PD-008", name: "ชุดสติกเกอร์ของขวัญลายน่ารัก", image: "", category: "ของขวัญ", desc: "สติกเกอร์ลายการ์ตูนน่ารัก แกะง่าย ติดแน่น เหมาะสำหรับห่อของขวัญ", cost: 50, price: 120, initialStock: 55, stock: 55, lowStock: 10, tag: "", tone: "thumb--h", icon: "i-star" }
-];
+const TOKEN_KEY = "smileshop.token.v1";
 
 const defaultStockIns = [
   { id: "SI-1001", productId: "PD-001", code: "PD-001", name: "เสื้อยืดคอกลมผ้าคอตตอน", qty: 50, cost: 150, date: "2026-12-18", note: "รับรอบแรก" },
@@ -24,14 +14,18 @@ const adminTitles = {
   "tab-orders": "คำสั่งซื้อ",
   "tab-expenses": "รายจ่าย",
   "tab-history": "ประวัติการขาย",
-  "tab-reports": "รายงาน"
+  "tab-reports": "รายงาน",
+  "tab-users": "ผู้ใช้และบทบาท"
 };
 
 const storeViews = {
-  home: ["home", "features", "categories", "featured"],
+  home: ["home", "features", "categories", "featured", "about"],
   products: ["products"],
   categories: ["categories", "products"],
   featured: ["featured"],
+  about: ["about"],
+  account: ["account"],
+  "my-orders": ["my-orders"],
   "product-detail": ["product-detail"],
   "cart-area": ["cart-area"],
   checkout: ["checkout"],
@@ -59,10 +53,13 @@ const categoryIcons = {
 
 const state = {
   products: [],
+  categories: [],
+  token: "",
+  user: null,
+  users: [],
   stockIns: [],
   cart: [],
-  orders: [],
-  currentOrderId: "",
+  apiOrders: [],
   selectedOrderId: "",
   orderSearch: "",
   category: "",
@@ -114,6 +111,23 @@ function getStockStatus(product) {
   return { label: "มีสินค้า", cls: "status--done" };
 }
 
+function starsHtml(average) {
+  let out = '<span class="stars">';
+  for (let i = 1; i <= 5; i++) {
+    const filled = average !== null && average !== undefined && i <= Math.round(average);
+    out += '<svg class="icon star ' + (filled ? "star--on" : "star--off") + '"><use href="#i-star"></use></svg>';
+  }
+  return out + "</span>";
+}
+
+function ratingSummary(average, count) {
+  if (!count) {
+    return starsHtml(null) + '<span class="stars-text">ยังไม่มีรีวิว</span>';
+  }
+  return starsHtml(average) +
+    '<span class="stars-text">' + escapeHtml(String(average) + " จาก 5 · " + count + " รีวิว") + "</span>";
+}
+
 function showNotice(message, type) {
   if (!el.notice) {
     return;
@@ -146,10 +160,8 @@ function showStoreNotice(message, type) {
 function saveData() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      products: state.products,
       stockIns: state.stockIns,
-      cart: state.cart,
-      orders: state.orders
+      cart: state.cart
     }));
   } catch (error) {
     showNotice("เบราว์เซอร์ไม่อนุญาตให้บันทึกข้อมูล", "error");
@@ -161,19 +173,251 @@ function loadData() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const data = JSON.parse(raw);
-      state.products = Array.isArray(data.products) ? data.products : [];
       state.stockIns = Array.isArray(data.stockIns) ? data.stockIns : [];
       state.cart = Array.isArray(data.cart) ? data.cart : [];
-      state.orders = Array.isArray(data.orders) ? data.orders : [];
       return;
     }
   } catch (error) {
     showNotice("อ่านข้อมูลในเบราว์เซอร์ไม่ได้ จึงใช้ข้อมูลตัวอย่าง", "error");
   }
 
-  state.products = clone(defaultProducts);
   state.stockIns = clone(defaultStockIns);
   saveData();
+}
+
+async function apiRequest(path, options) {
+  options = options || {};
+  const headers = { "Content-Type": "application/json" };
+  if (state.token) {
+    headers.Authorization = "Bearer " + state.token;
+  }
+  const response = await fetch("/api" + path, {
+    method: options.method || "GET",
+    headers: headers,
+    body: options.body === undefined ? undefined : JSON.stringify(options.body)
+  });
+  if (response.status === 204) {
+    return null;
+  }
+  const data = await response.json().catch(function () {
+    return null;
+  });
+  if (!response.ok) {
+    throw new Error((data && data.error) || "เรียก API ไม่สำเร็จ (" + response.status + ")");
+  }
+  return data;
+}
+
+function mapProduct(row, index) {
+  const category = row.category_name || "";
+  return {
+    id: String(row.id),
+    code: row.code,
+    name: row.name,
+    image: row.image_url ? String(row.image_url) : "",
+    category: category,
+    categoryId: Number(row.category_id),
+    desc: row.description || "",
+    cost: Number(row.cost_price_satang) / 100,
+    price: Number(row.sale_price_satang) / 100,
+    stock: Number(row.stock),
+    lowStock: Number(row.low_stock),
+    reviewCount: Number(row.review_count || 0),
+    reviewAverage: row.review_average === null || row.review_average === undefined ? null : Number(row.review_average),
+    tone: tones[index % tones.length],
+    icon: categoryIcons[category] || "i-box"
+  };
+}
+
+async function loadProducts() {
+  const rows = await apiRequest("/products");
+  state.products = (Array.isArray(rows) ? rows : []).map(mapProduct);
+}
+
+async function loadCategories() {
+  const rows = await apiRequest("/categories");
+  state.categories = Array.isArray(rows) ? rows : [];
+  renderCategoryOptions();
+}
+
+async function refreshData() {
+  try {
+    await Promise.all([loadProducts(), loadCategories()]);
+  } catch (error) {
+    showNotice("ดึงข้อมูลสินค้าจากฐานข้อมูลไม่สำเร็จ: " + error.message, "error");
+  }
+  if (state.products.length && !findProduct(state.detailId)) {
+    state.detailId = state.products[0].id;
+  }
+  renderAll();
+}
+
+function renderCategoryOptions() {
+  if (el.productCategory) {
+    const current = el.productCategory.value;
+    el.productCategory.innerHTML =
+      '<option value="">เลือกหมวดหมู่</option>' +
+      state.categories
+        .map(function (category) {
+          return '<option value="' + category.id + '">' + escapeHtml(category.name) + "</option>";
+        })
+        .join("");
+    if (current && state.categories.some(function (category) {
+      return String(category.id) === current;
+    })) {
+      el.productCategory.value = current;
+    }
+  }
+
+  if (el.adminProductCategory) {
+    const current = el.adminProductCategory.value;
+    el.adminProductCategory.innerHTML =
+      '<option value="">ทุกหมวดหมู่</option>' +
+      state.categories
+        .map(function (category) {
+          return '<option value="' + category.id + '">' + escapeHtml(category.name) + "</option>";
+        })
+        .join("");
+    if (current && state.categories.some(function (category) {
+      return String(category.id) === current;
+    })) {
+      el.adminProductCategory.value = current;
+    }
+  }
+}
+
+const roleNames = { customer: "ผู้ซื้อ", seller: "ผู้ขาย", admin: "ผู้ดูแล" };
+const roleOptions = [
+  { value: "customer", label: "ผู้ซื้อ" },
+  { value: "seller", label: "ผู้ขาย" },
+  { value: "admin", label: "ผู้ดูแล" }
+];
+
+function isSellerRole() {
+  return Boolean(state.user && (state.user.role === "seller" || state.user.role === "admin"));
+}
+
+function isAdminRole() {
+  return Boolean(state.user && state.user.role === "admin");
+}
+
+function renderSellerBox() {
+  if (el.sellerInfo) {
+    el.sellerInfo.classList.toggle("is-hidden", !isSellerRole());
+  }
+  if (el.sellerWho && state.user) {
+    el.sellerWho.textContent = state.user.full_name + " (" + (roleNames[state.user.role] || state.user.role) + ")";
+  }
+}
+
+function renderAuthState() {
+  renderSellerBox();
+
+  if (el.accountChipName) {
+    el.accountChipName.textContent = state.user ? state.user.full_name : "บัญชีของฉัน";
+  }
+  if (el.accountBarName && state.user) {
+    el.accountBarName.textContent = state.user.full_name;
+  }
+  if (el.accountBarRole && state.user) {
+    el.accountBarRole.textContent = roleNames[state.user.role] || state.user.role;
+  }
+  if (el.usersTabLabel) {
+    el.usersTabLabel.classList.toggle("is-hidden", !isAdminRole());
+  }
+}
+
+function routeAfterLogin(user) {
+  if (user.role === "seller" || user.role === "admin") {
+    showNotice(
+      "เข้าสู่ระบบ" + (user.role === "admin" ? "ผู้ดูแล" : "ผู้ขาย") + "สำเร็จ ยินดีต้อนรับ " + user.full_name,
+      "success"
+    );
+    switchView("admin");
+  } else {
+    showStoreNotice("เข้าสู่ระบบสำเร็จ ยินดีต้อนรับ " + user.full_name, "success");
+    openMyOrders();
+  }
+}
+
+function handleLogout() {
+  const wasAdminView = el.viewAdmin && el.viewAdmin.checked;
+  state.token = "";
+  state.user = null;
+  state.apiOrders = [];
+  state.users = [];
+  localStorage.removeItem(TOKEN_KEY);
+  renderAuthState();
+  if (el.myOrderDetail) {
+    el.myOrderDetail.classList.add("is-hidden");
+    el.myOrderDetail.innerHTML = "";
+  }
+  if (wasAdminView && el.viewStore) {
+    el.viewStore.checked = true;
+  }
+  showStoreView("account");
+  showStoreNotice("ออกจากระบบแล้ว", "success");
+  showNotice("ออกจากระบบแล้ว", "success");
+}
+
+async function restoreSession() {
+  const token = localStorage.getItem(TOKEN_KEY);
+  if (!token) {
+    return;
+  }
+  state.token = token;
+  try {
+    state.user = await apiRequest("/auth/me");
+  } catch (error) {
+    state.token = "";
+    state.user = null;
+    localStorage.removeItem(TOKEN_KEY);
+  }
+  renderAuthState();
+}
+
+async function handleLogin() {
+  const email = el.buyerEmail ? el.buyerEmail.value.trim() : "";
+  const password = el.buyerPassword ? el.buyerPassword.value : "";
+  if (!email || !password) {
+    showStoreNotice("กรอกอีเมลและรหัสผ่านก่อนเข้าสู่ระบบ", "error");
+    return;
+  }
+  try {
+    const data = await apiRequest("/auth/login", { method: "POST", body: { email: email, password: password } });
+    state.token = data.token;
+    state.user = data.user;
+    localStorage.setItem(TOKEN_KEY, state.token);
+    renderAuthState();
+    routeAfterLogin(data.user);
+  } catch (error) {
+    showStoreNotice(error.message, "error");
+  }
+}
+
+async function handleBuyerRegister() {
+  const full_name = el.buyerName ? el.buyerName.value.trim() : "";
+  const email = el.buyerEmail ? el.buyerEmail.value.trim() : "";
+  const password = el.buyerPassword ? el.buyerPassword.value : "";
+  if (!full_name || !email || password.length < 6) {
+    showStoreNotice("กรอกชื่อ อีเมล และรหัสผ่านอย่างน้อย 6 ตัวอักษร", "error");
+    return;
+  }
+  try {
+    await apiRequest("/auth/register", {
+      method: "POST",
+      body: { full_name: full_name, email: email, password: password }
+    });
+    const data = await apiRequest("/auth/login", { method: "POST", body: { email: email, password: password } });
+    state.token = data.token;
+    state.user = data.user;
+    localStorage.setItem(TOKEN_KEY, state.token);
+    renderAuthState();
+    showStoreNotice("สมัครบัญชีและเข้าสู่ระบบแล้ว บัญชีใหม่เป็น \"ผู้ซื้อ\" และประวัติคำสั่งซื้อจะถูกเก็บในบัญชีของคุณ", "success");
+    routeAfterLogin(data.user);
+  } catch (error) {
+    showStoreNotice(error.message, "error");
+  }
 }
 
 function cacheElements() {
@@ -189,6 +433,10 @@ function cacheElements() {
     resultCount: byId("result-count"),
     detailImage: byId("detail-image"),
     detailTag: byId("detail-tag"),
+    detailRating: byId("detail-rating"),
+    detailReviewSummary: byId("detail-review-summary"),
+    detailReviewCount: byId("detail-review-count"),
+    detailReviewList: byId("detail-review-list"),
     detailName: byId("detail-name"),
     detailPrice: byId("detail-price"),
     detailStock: byId("detail-stock"),
@@ -211,6 +459,18 @@ function cacheElements() {
     checkoutTotal: byId("checkout-total"),
     successOrderId: byId("success-order-id"),
     successDetail: byId("success-detail"),
+    accountChipName: byId("account-chip-name"),
+    buyerName: byId("buyer-name"),
+    buyerEmail: byId("buyer-email"),
+    buyerPassword: byId("buyer-password"),
+    buyerLoginBtn: byId("buyer-login-btn"),
+    buyerRegisterBtn: byId("buyer-register-btn"),
+    accountBarName: byId("account-bar-name"),
+    accountBarRole: byId("account-bar-role"),
+    accountLogout: byId("account-logout"),
+    myOrdersCount: byId("my-orders-count"),
+    myOrderList: byId("my-order-list"),
+    myOrderDetail: byId("my-order-detail"),
     pageTitle: byId("page-title"),
     menuToggle: byId("menu-toggle"),
     sidebarBackdrop: byId("sidebar-backdrop"),
@@ -237,7 +497,9 @@ function cacheElements() {
     adminProductCategory: byId("admin-product-category"),
     adminProductCount: byId("admin-product-count"),
     adminProductBody: byId("admin-product-body"),
-    resetData: byId("reset-data"),
+    sellerInfo: byId("seller-info"),
+    sellerWho: byId("seller-who"),
+    sellerLogout: byId("seller-logout"),
     adminStockBody: byId("admin-stock-body"),
     stockForm: byId("stock-form"),
     stockProduct: byId("stock-product"),
@@ -249,32 +511,36 @@ function cacheElements() {
     stockHistoryBody: byId("stock-history-body"),
     adminOrderSearch: byId("admin-order-search"),
     adminOrderBody: byId("admin-order-body"),
-    orderDetail: byId("order-detail")
+    orderDetail: byId("order-detail"),
+    usersTabLabel: byId("users-tab-label"),
+    adminUserBody: byId("admin-user-body"),
+    userCount: byId("user-count")
   };
 }
 
 function thumbInner(product, mini) {
   const image = product.image ? String(product.image).trim() : "";
   if (image) {
-    return '<img class="product-img" src="' + escapeHtml(image) + '" alt="' + escapeHtml(product.name) + '">';
+    return '<img class="product-img" src="' + escapeHtml(image) + '" alt="' + escapeHtml(product.name) + '" loading="lazy" data-fallback="' + (product.icon || "i-box") + '">';
   }
   return '<svg class="icon"><use href="#' + product.icon + '"></use></svg>' + (mini ? "" : '<span class="thumb-label">รูปสินค้า</span>');
 }
 
 function createProductCard(product) {
   const soldOut = product.stock <= 0;
-  const badge = soldOut
-    ? '<span class="pill pill--out">สินค้าหมด</span>'
-    : (product.tag ? '<span class="pill">' + escapeHtml(product.tag) + "</span>" : "");
+  const stock = getStockStatus(product);
 
   return (
     '<article class="product-card" data-product="' + product.id + '">' +
-      '<div class="product-thumb ' + product.tone + '">' + thumbInner(product, false) + "</div>" +
+      '<div class="product-thumb ' + product.tone + '">' + thumbInner(product, false) +
+        (soldOut ? '<span class="thumb-badge">หมดสินค้า</span>' : "") +
+      "</div>" +
       '<div class="product-body">' +
-        badge +
+        '<span class="product-cat">' + escapeHtml(product.category) + "</span>" +
         "<h3>" + escapeHtml(product.name) + "</h3>" +
         '<p class="product-price">' + formatPrice(product.price) + "</p>" +
-        '<p class="product-stock">คงเหลือ ' + product.stock + " ชิ้น</p>" +
+        '<p class="product-rating">' + ratingSummary(product.reviewAverage, product.reviewCount) + "</p>" +
+        '<p class="product-stock"><span class="status ' + stock.cls + '">' + stock.label + "</span> คงเหลือ " + product.stock + " ชิ้น</p>" +
         '<div class="product-actions">' +
           '<button class="btn btn--primary btn--small" type="button" data-detail="' + product.id + '">ดูรายละเอียด</button>' +
           '<button class="btn btn--outline btn--small" type="button" data-add="' + product.id + '"' + (soldOut ? " disabled" : "") + ">เพิ่มลงตะกร้า</button>" +
@@ -310,12 +576,14 @@ function renderProducts() {
   const visible = getVisibleProducts();
 
   if (el.featuredGrid) {
-    el.featuredGrid.innerHTML = state.products
+    const featured = state.products
       .filter(function (product) {
-        return Boolean(product.tag);
+        return product.stock > 0;
       })
-      .map(createProductCard)
-      .join("");
+      .slice(0, 4);
+    el.featuredGrid.innerHTML = featured.length
+      ? featured.map(createProductCard).join("")
+      : '<p class="empty-state">ยังไม่มีสินค้าแนะนำ</p>';
   }
 
   if (el.allGrid) {
@@ -333,7 +601,7 @@ function renderProducts() {
 
 function showStoreView(view, skipScroll) {
   const targets = storeViews[view] || storeViews.home;
-  const managed = ["home", "features", "categories", "featured", "products", "product-detail", "cart-area", "checkout", "order-success"];
+  const managed = ["home", "features", "categories", "featured", "about", "account", "my-orders", "products", "product-detail", "cart-area", "checkout", "order-success"];
   const changed = state.storeView !== view;
 
   managed.forEach(function (id) {
@@ -366,6 +634,11 @@ function handleStoreLink(event) {
   }
 
   event.preventDefault();
+
+  if (view === "my-orders") {
+    openMyOrders();
+    return;
+  }
 
   if (view === "home" || view === "products") {
     state.search = "";
@@ -444,9 +717,15 @@ function openProductDetail(id) {
   }
 
   if (el.detailTag) {
-    el.detailTag.textContent = product.stock <= 0 ? "สินค้าหมด" : (product.tag || "สินค้า");
+    el.detailTag.textContent = product.stock <= 0 ? "สินค้าหมด" : product.category;
     el.detailTag.className = product.stock <= 0 ? "pill pill--out" : "pill";
   }
+
+  if (el.detailRating) {
+    el.detailRating.innerHTML = ratingSummary(product.reviewAverage, product.reviewCount);
+  }
+
+  loadDetailReviews(id);
 
   if (el.detailName) {
     el.detailName.textContent = product.name;
@@ -473,6 +752,50 @@ function openProductDetail(id) {
   setDisabled(el.detailPlus, product.stock <= 0);
 
   showStoreView("product-detail");
+}
+
+async function loadDetailReviews(id) {
+  let data = { items: [], count: 0, average: null };
+  try {
+    const fetched = await apiRequest("/products/" + id + "/reviews");
+    if (fetched && Array.isArray(fetched.items)) {
+      data = fetched;
+    }
+  } catch (error) {
+    data = { items: [], count: 0, average: null };
+  }
+
+  if (el.detailReviewSummary) {
+    el.detailReviewSummary.innerHTML = ratingSummary(
+      data.average === undefined ? null : data.average,
+      Number(data.count || 0)
+    );
+  }
+
+  if (el.detailReviewCount) {
+    el.detailReviewCount.textContent = Number(data.count || 0) + " รีวิว";
+  }
+
+  if (el.detailReviewList) {
+    const items = Array.isArray(data.items) ? data.items : [];
+    if (!items.length) {
+      el.detailReviewList.innerHTML =
+        '<p class="empty-state">ยังไม่มีรีวิว — คะแนนจะแสดงเฉพาะจากผู้ซื้อที่สั่งซื้อสินค้านี้จริงเท่านั้น</p>';
+    } else {
+      el.detailReviewList.innerHTML = items
+        .map(function (review) {
+          return (
+            '<article class="review-item">' +
+              '<div class="review-head">' + starsHtml(Number(review.rating)) +
+                "<small>" + escapeHtml(formatOrderDate(review.created_at)) + "</small>" +
+              "</div>" +
+              (review.comment ? "<p>" + escapeHtml(review.comment) + "</p>" : "") +
+            "</article>"
+          );
+        })
+        .join("");
+    }
+  }
 }
 
 function updateDetailQty(delta) {
@@ -702,28 +1025,17 @@ function openCheckout() {
   if (!validateCartStock(true)) {
     return;
   }
+  if (!state.token) {
+    showStoreNotice("กรุณาเข้าสู่ระบบก่อนดำเนินการสั่งซื้อ เพื่อบันทึกคำสั่งซื้อเข้าบัญชีของคุณ", "error");
+    showStoreView("account");
+    return;
+  }
   renderCheckoutSummary();
   showStoreView("checkout");
 }
 
-function findOrder(id) {
-  return state.orders.find(function (order) {
-    return order.id === id;
-  });
-}
-
-function generateOrderId() {
-  let number = 1001;
-  while (state.orders.some(function (order) {
-    return order.id === "ORD-" + number;
-  })) {
-    number += 1;
-  }
-  return "ORD-" + number;
-}
-
 function formatOrderDate(value) {
-  const date = new Date(value);
+  const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) {
     return String(value);
   }
@@ -734,31 +1046,254 @@ function formatOrderDate(value) {
     " " + pad(date.getHours()) + ":" + pad(date.getMinutes());
 }
 
-function renderSuccess(order) {
+function apiDate(value) {
+  const raw = String(value || "");
+  if (!raw) {
+    return null;
+  }
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(raw)) {
+    return new Date(raw.replace(" ", "T") + "Z");
+  }
+  return new Date(raw);
+}
+
+function mapOrder(row) {
+  return {
+    id: String(row.id),
+    orderNo: row.order_no,
+    buyerName: row.buyer_name,
+    buyerPhone: row.buyer_phone,
+    buyerAddress: row.buyer_address,
+    note: row.note || "",
+    status: row.status,
+    total: Number(row.total_amount_satang) / 100,
+    stockDeducted: Number(row.stock_deducted) === 1,
+    stockRestored: Number(row.stock_restored) === 1,
+    createdAt: row.created_at,
+    items: (Array.isArray(row.items) ? row.items : []).map(function (item) {
+      return {
+        productId: String(item.product_id),
+        code: item.product_code,
+        name: item.product_name,
+        qty: Number(item.quantity),
+        price: Number(item.unit_price_satang) / 100,
+        lineTotal: Number(item.line_total_satang) / 100,
+        image: item.image_url ? String(item.image_url) : ""
+      };
+    })
+  };
+}
+
+async function loadOrders() {
+  const rows = await apiRequest("/orders");
+  state.apiOrders = (Array.isArray(rows) ? rows : []).map(mapOrder);
+}
+
+function orderThumb(item) {
+  if (item.image) {
+    return '<img class="product-img" src="' + escapeHtml(item.image) + '" alt="' + escapeHtml(item.name) + '" loading="lazy" data-fallback="i-box">';
+  }
+  return '<svg class="icon"><use href="#i-box"></use></svg>';
+}
+
+function statusTrackerHtml(status) {
+  if (status === "ยกเลิก") {
+    return (
+      '<div class="order-track order-track--cancel">' +
+        '<span class="status status--cancel">ยกเลิกแล้ว</span>' +
+        "<small>คำสั่งซื้อนี้ถูกยกเลิก สินค้าถูกคืนเข้าสต็อกของร้านแล้ว</small>" +
+      "</div>"
+    );
+  }
+  const steps = [
+    { key: "รอตรวจสอบ", icon: "i-receipt", label: "รอตรวจสอบ" },
+    { key: "กำลังดำเนินการ", icon: "i-box", label: "กำลังเตรียมสินค้า" },
+    { key: "สำเร็จ", icon: "i-shield", label: "สำเร็จ" }
+  ];
+  const activeIndex = steps.findIndex(function (step) {
+    return step.key === status;
+  });
+  let html = '<div class="order-track">';
+  steps.forEach(function (step, index) {
+    if (index > 0) {
+      html += '<span class="track-line' + (index <= activeIndex ? " track-line--done" : "") + '"></span>';
+    }
+    html += '<div class="track-step' + (index <= activeIndex ? " track-step--done" : "") + '">' +
+      '<svg class="icon"><use href="#' + step.icon + '"></use></svg>' +
+      "<span>" + step.label + "</span>" +
+    "</div>";
+  });
+  return html + "</div>";
+}
+
+function orderCardHtml(order, index) {
+  const items = order.items
+    .map(function (item, itemIndex) {
+      return (
+        '<div class="order-item-row">' +
+          '<span class="mini-thumb ' + tones[(index + itemIndex) % tones.length] + '">' + orderThumb(item) + "</span>" +
+          '<div class="order-item-info"><strong>' + escapeHtml(item.name) + "</strong>" +
+            "<small>" + item.qty + " ชิ้น × " + formatPrice(item.price) + "</small></div>" +
+          "<span>" + formatPrice(item.lineTotal) + "</span>" +
+        "</div>"
+      );
+    })
+    .join("");
+
+  return (
+    '<article class="order-card">' +
+      '<div class="order-card-head">' +
+        "<div><small>เลขที่ " + escapeHtml(order.orderNo) + "</small>" +
+        "<small>" + escapeHtml(formatOrderDate(apiDate(order.createdAt))) + "</small></div>" +
+        '<span class="status ' + statusClasses[order.status] + '">' + escapeHtml(order.status) + "</span>" +
+      "</div>" +
+      items +
+      '<div class="order-card-foot">' +
+        "<span>ยอดรวมทั้งหมด</span>" +
+        "<strong>" + formatPrice(order.total) + "</strong>" +
+        '<button class="btn btn--outline btn--small" type="button" data-my-order="' + order.id + '">ดูรายละเอียด</button>' +
+      "</div>" +
+    "</article>"
+  );
+}
+
+function renderMyOrders() {
+  if (!el.myOrderList) {
+    return;
+  }
+
+  renderAuthState();
+  const list = state.apiOrders;
+
+  if (el.myOrdersCount) {
+    el.myOrdersCount.textContent = list.length ? list.length + " รายการ" : "";
+  }
+
+  if (!list.length) {
+    el.myOrderList.innerHTML = '<p class="empty-state">ยังไม่มีคำสั่งซื้อ — ประวัติจะปรากฏที่นี่เมื่อคุณสั่งซื้อ</p>';
+    return;
+  }
+
+  el.myOrderList.innerHTML = list.map(orderCardHtml).join("");
+}
+
+function renderMyOrderDetail(order) {
+  if (!el.myOrderDetail) {
+    return;
+  }
+
+  el.myOrderDetail.classList.remove("is-hidden");
+  el.myOrderDetail.innerHTML =
+    '<div class="panel-head"><div><h2>คำสั่งซื้อเลขที่ ' + escapeHtml(order.orderNo) + "</h2>" +
+      "<p>สั่งซื้อเมื่อ " + escapeHtml(formatOrderDate(apiDate(order.createdAt))) + "</p></div>" +
+      '<button class="btn btn--outline btn--small" type="button" data-close-my-order>ปิด</button></div>' +
+    statusTrackerHtml(order.status) +
+    '<div class="detail-grid order-detail-grid">' +
+      "<div><h3>ข้อมูลการจัดส่ง</h3>" +
+        "<p>ชื่อผู้รับ: " + escapeHtml(order.buyerName) + "</p>" +
+        "<p>โทรศัพท์: " + escapeHtml(order.buyerPhone) + "</p>" +
+        "<p>ที่อยู่: " + escapeHtml(order.buyerAddress) + "</p>" +
+        (order.note ? "<p>หมายเหตุ: " + escapeHtml(order.note) + "</p>" : "") +
+      "</div>" +
+      "<div><h3>รายการสินค้า</h3>" +
+        order.items
+          .map(function (item, itemIndex) {
+            return (
+              '<div class="order-item-row">' +
+                '<span class="mini-thumb ' + tones[itemIndex % tones.length] + '">' + orderThumb(item) + "</span>" +
+                '<div class="order-item-info"><strong>' + escapeHtml(item.name) + "</strong>" +
+                  "<small>" + item.qty + " ชิ้น × " + formatPrice(item.price) + "</small></div>" +
+                "<span>" + formatPrice(item.lineTotal) + "</span>" +
+              "</div>"
+            );
+          })
+          .join("") +
+        '<div class="checkout-total"><span>ยอดรวมที่ต้องชำระ</span><strong>' + formatPrice(order.total) + "</strong></div>" +
+      "</div>" +
+    "</div>";
+}
+
+function handleMyOrderClick(event) {
+  if (!el.myOrderDetail) {
+    return;
+  }
+
+  if (event.target.closest("[data-close-my-order]")) {
+    el.myOrderDetail.classList.add("is-hidden");
+    el.myOrderDetail.innerHTML = "";
+    return;
+  }
+
+  const btn = event.target.closest("[data-my-order]");
+  if (!btn) {
+    return;
+  }
+
+  const order = state.apiOrders.find(function (item) {
+    return item.id === btn.getAttribute("data-my-order");
+  });
+  if (order) {
+    renderMyOrderDetail(order);
+  }
+}
+
+async function openMyOrders() {
+  if (!state.user) {
+    showStoreView("account");
+    showStoreNotice("กรุณาเข้าสู่ระบบเพื่อดูคำสั่งซื้อของคุณ", "error");
+    if (el.buyerEmail) {
+      el.buyerEmail.focus();
+    }
+    return;
+  }
+
+  showStoreView("my-orders");
+  if (el.myOrderDetail) {
+    el.myOrderDetail.classList.add("is-hidden");
+    el.myOrderDetail.innerHTML = "";
+  }
+  if (el.myOrderList) {
+    el.myOrderList.innerHTML = '<p class="empty-state">กำลังโหลดคำสั่งซื้อ...</p>';
+  }
+
+  try {
+    await loadOrders();
+  } catch (error) {
+    state.apiOrders = [];
+    showStoreNotice("ดึงข้อมูลคำสั่งซื้อไม่สำเร็จ: " + error.message, "error");
+  }
+  renderMyOrders();
+}
+
+function renderSuccessApi(order, detail) {
   if (!order || !el.successDetail) {
     return;
   }
 
   if (el.successOrderId) {
-    el.successOrderId.textContent = order.id;
+    el.successOrderId.textContent = order.order_no;
   }
 
+  const items = detail && Array.isArray(detail.items) ? detail.items : [];
   el.successDetail.innerHTML =
-    "<p>วันที่สั่งซื้อ: " + escapeHtml(formatOrderDate(order.createdAt)) + "</p>" +
-    "<p>ผู้ซื้อ: " + escapeHtml(order.buyer.name) + " (" + escapeHtml(order.buyer.phone) + ")</p>" +
-    "<p>ที่อยู่จัดส่ง: " + escapeHtml(order.buyer.address) + "</p>" +
-    (order.buyer.note ? "<p>หมายเหตุ: " + escapeHtml(order.buyer.note) + "</p>" : "") +
+    "<p>วันที่สั่งซื้อ: " + escapeHtml(formatOrderDate(apiDate(order.created_at))) + "</p>" +
+    "<p>ผู้รับ: " + escapeHtml(order.buyer_name) + " (" + escapeHtml(order.buyer_phone) + ")</p>" +
+    "<p>ที่อยู่จัดส่ง: " + escapeHtml(order.buyer_address) + "</p>" +
+    (order.note ? "<p>หมายเหตุ: " + escapeHtml(order.note) + "</p>" : "") +
     '<div class="table-wrap"><table class="data-table">' +
       "<thead><tr><th>สินค้า</th><th>จำนวน</th><th>ราคา/หน่วย</th><th>ยอดรวม</th></tr></thead><tbody>" +
-      order.items.map(function (item) {
-        return "<tr><td>" + escapeHtml(item.name) + "</td><td>" + item.qty + "</td><td>" +
-          formatPrice(item.price) + "</td><td>" + formatPrice(item.lineTotal) + "</td></tr>";
-      }).join("") +
+      items
+        .map(function (item) {
+          return "<tr><td>" + escapeHtml(item.product_name) + "</td><td>" + item.quantity + "</td><td>" +
+            formatPrice(item.unit_price_satang / 100) + "</td><td>" + formatPrice(item.line_total_satang / 100) + "</td></tr>";
+        })
+        .join("") +
     "</tbody></table></div>" +
-    '<div class="checkout-total"><span>ยอดรวมทั้งสิ้น</span><strong>' + formatPrice(order.total) + "</strong></div>";
+    '<div class="checkout-total"><span>ยอดรวมทั้งสิ้น</span><strong>' + formatPrice(order.total_amount_satang / 100) + "</strong></div>" +
+    '<p class="hint">สถานะปัจจุบัน: ' + escapeHtml(order.status) + " — ติดตามได้ที่เมนู คำสั่งซื้อของฉัน</p>";
 }
 
-function handleCheckoutSubmit(event) {
+async function handleCheckoutSubmit(event) {
   event.preventDefault();
 
   const name = el.checkoutName ? el.checkoutName.value.trim() : "";
@@ -781,56 +1316,54 @@ function handleCheckoutSubmit(event) {
     return;
   }
 
+  if (!state.token) {
+    showStoreNotice("กรุณาเข้าสู่ระบบก่อนยืนยันคำสั่งซื้อ เพื่อบันทึกคำสั่งซื้อเข้าบัญชีของคุณ", "error");
+    showStoreView("account");
+    return;
+  }
+
   if (hasCartStockIssue()) {
     validateCartStock(true);
     return;
   }
 
   const items = cartItems().map(function (line) {
-    return {
-      productId: line.product.id,
-      code: line.product.code,
-      name: line.product.name,
-      qty: line.qty,
-      price: line.product.price,
-      lineTotal: line.lineTotal
-    };
+    return { product_id: Number(line.product.id), quantity: line.qty };
   });
 
-  const order = {
-    id: generateOrderId(),
-    createdAt: new Date().toISOString(),
-    buyer: { name: name, phone: phone, address: address, note: note },
-    items: items,
-    total: items.reduce(function (sum, item) {
-      return sum + item.lineTotal;
-    }, 0),
-    status: "รอตรวจสอบ",
-    stockDeducted: true,
-    stockRestored: false
-  };
+  try {
+    const order = await apiRequest("/orders", {
+      method: "POST",
+      body: {
+        buyer_name: name,
+        buyer_phone: phone,
+        buyer_address: address,
+        note: note || undefined,
+        items: items
+      }
+    });
 
-  items.forEach(function (item) {
-    const product = findProduct(item.productId);
-    if (product) {
-      product.stock -= item.qty;
+    state.cart = [];
+    if (el.checkoutForm) {
+      el.checkoutForm.reset();
     }
-  });
+    saveCart();
 
-  state.orders.unshift(order);
-  state.cart = [];
-  state.currentOrderId = order.id;
-  state.selectedOrderId = order.id;
+    let detail = null;
+    try {
+      detail = await apiRequest("/orders/" + order.id);
+    } catch (detailError) {
+      detail = null;
+    }
 
-  if (el.checkoutForm) {
-    el.checkoutForm.reset();
+    renderSuccessApi(order, detail);
+    await refreshData();
+    showStoreView("order-success");
+    showStoreNotice("สั่งซื้อสำเร็จ เลขที่คำสั่งซื้อ " + order.order_no, "success");
+  } catch (error) {
+    showStoreNotice(error.message, "error");
+    await refreshData();
   }
-
-  saveData();
-  renderAll();
-  renderSuccess(order);
-  showStoreView("order-success");
-  showStoreNotice("สั่งซื้อสำเร็จ หมายเลขคำสั่งซื้อ " + order.id, "success");
 }
 
 function renderAdminOrders() {
@@ -838,9 +1371,14 @@ function renderAdminOrders() {
     return;
   }
 
+  if (!state.token) {
+    el.adminOrderBody.innerHTML = '<tr><td colspan="7" class="empty-state">เข้าสู่ระบบบัญชีผู้ขายเพื่อดูคำสั่งซื้อจากฐานข้อมูลของร้าน</td></tr>';
+    return;
+  }
+
   const query = state.orderSearch.trim().toLowerCase();
-  const list = state.orders.filter(function (order) {
-    return !query || order.id.toLowerCase().indexOf(query) !== -1 || order.buyer.name.toLowerCase().indexOf(query) !== -1;
+  const list = state.apiOrders.filter(function (order) {
+    return !query || order.orderNo.toLowerCase().indexOf(query) !== -1 || order.buyerName.toLowerCase().indexOf(query) !== -1;
   });
 
   if (!list.length) {
@@ -855,9 +1393,9 @@ function renderAdminOrders() {
       }).join(", ");
       return (
         "<tr>" +
-          "<td>" + escapeHtml(order.id) + "</td>" +
-          "<td>" + escapeHtml(formatOrderDate(order.createdAt)) + "</td>" +
-          "<td>" + escapeHtml(order.buyer.name) + "</td>" +
+          "<td>" + escapeHtml(order.orderNo) + "</td>" +
+          "<td>" + escapeHtml(formatOrderDate(apiDate(order.createdAt))) + "</td>" +
+          "<td>" + escapeHtml(order.buyerName) + "</td>" +
           "<td>" + escapeHtml(summary) + "</td>" +
           "<td>" + formatPrice(order.total) + "</td>" +
           '<td><span class="status ' + statusClasses[order.status] + '">' + escapeHtml(order.status) + "</span></td>" +
@@ -868,15 +1406,10 @@ function renderAdminOrders() {
     .join("");
 }
 
-function orderHasEnoughStock(order) {
-  return order.items.every(function (item) {
-    const product = findProduct(item.productId);
-    return Boolean(product) && product.stock >= item.qty;
+async function setOrderStatus(id, status) {
+  const order = state.apiOrders.find(function (item) {
+    return item.id === id;
   });
-}
-
-function setOrderStatus(id, status) {
-  const order = findOrder(id);
   if (!order || orderStatuses.indexOf(status) === -1) {
     return;
   }
@@ -886,35 +1419,19 @@ function setOrderStatus(id, status) {
     return;
   }
 
-  const previous = order.status;
-
-  if (status === "ยกเลิก") {
-    if (order.stockDeducted && !order.stockRestored) {
-      order.items.forEach(function (item) {
-        const product = findProduct(item.productId);
-        if (product) {
-          product.stock += item.qty;
-        }
-      });
-      order.stockRestored = true;
+  try {
+    if (status === "ยกเลิก") {
+      await apiRequest("/orders/" + id + "/cancel", { method: "POST" });
+    } else {
+      await apiRequest("/orders/" + id, { method: "PUT", body: { status: status } });
     }
-  } else if (previous === "ยกเลิก" && order.stockRestored) {
-    if (!orderHasEnoughStock(order)) {
-      showNotice("สต็อกไม่เพียงพอ จึงเปลี่ยนสถานะไม่ได้", "error");
-      return;
-    }
-    order.items.forEach(function (item) {
-      const product = findProduct(item.productId);
-      if (product) {
-        product.stock -= item.qty;
-      }
-    });
-    order.stockRestored = false;
-    order.stockDeducted = true;
+    showNotice("อัปเดตสถานะคำสั่งซื้อเรียบร้อยแล้ว", "success");
+    await refreshData();
+    await loadOrders();
+    renderAll();
+  } catch (error) {
+    showNotice(error.message, "error");
   }
-
-  order.status = status;
-  commit("อัปเดตสถานะคำสั่งซื้อเรียบร้อยแล้ว");
 }
 
 function renderOrderDetail() {
@@ -922,7 +1439,9 @@ function renderOrderDetail() {
     return;
   }
 
-  const order = findOrder(state.selectedOrderId);
+  const order = state.apiOrders.find(function (item) {
+    return item.id === state.selectedOrderId;
+  });
   if (!order) {
     el.orderDetail.classList.add("is-hidden");
     el.orderDetail.innerHTML = "";
@@ -931,34 +1450,38 @@ function renderOrderDetail() {
 
   el.orderDetail.classList.remove("is-hidden");
   el.orderDetail.innerHTML =
-    '<div class="panel-head"><div><h2>รายละเอียดคำสั่งซื้อ ' + escapeHtml(order.id) + "</h2>" +
-      "<p>วันที่สั่งซื้อ " + escapeHtml(formatOrderDate(order.createdAt)) + "</p></div>" +
+    '<div class="panel-head"><div><h2>รายละเอียดคำสั่งซื้อ ' + escapeHtml(order.orderNo) + "</h2>" +
+      "<p>วันที่สั่งซื้อ " + escapeHtml(formatOrderDate(apiDate(order.createdAt))) + "</p></div>" +
       '<button class="btn btn--outline btn--small" type="button" data-close-order>ปิด</button></div>' +
     '<div class="detail-grid">' +
       "<div><h3>ข้อมูลผู้ซื้อ</h3>" +
-        "<p>ชื่อ: " + escapeHtml(order.buyer.name) + "</p>" +
-        "<p>โทรศัพท์: " + escapeHtml(order.buyer.phone) + "</p>" +
-        "<p>ที่อยู่: " + escapeHtml(order.buyer.address) + "</p>" +
-        (order.buyer.note ? "<p>หมายเหตุ: " + escapeHtml(order.buyer.note) + "</p>" : "") +
+        "<p>ชื่อ: " + escapeHtml(order.buyerName) + "</p>" +
+        "<p>โทรศัพท์: " + escapeHtml(order.buyerPhone) + "</p>" +
+        "<p>ที่อยู่: " + escapeHtml(order.buyerAddress) + "</p>" +
+        (order.note ? "<p>หมายเหตุ: " + escapeHtml(order.note) + "</p>" : "") +
         "<p>ตัดสต็อกแล้ว: " + (order.stockDeducted ? "ใช่" : "ไม่ใช่") + "</p>" +
         "<p>คืนสต็อกแล้ว: " + (order.stockRestored ? "ใช่" : "ไม่ใช่") + "</p>" +
       "</div>" +
       "<div><h3>รายการสินค้า</h3>" +
         '<div class="table-wrap"><table class="data-table">' +
           "<thead><tr><th>สินค้า</th><th>จำนวน</th><th>ราคา/หน่วย</th><th>ยอดรวม</th></tr></thead><tbody>" +
-          order.items.map(function (item) {
-            return "<tr><td>" + escapeHtml(item.name) + "</td><td>" + item.qty + "</td><td>" +
-              formatPrice(item.price) + "</td><td>" + formatPrice(item.lineTotal) + "</td></tr>";
-          }).join("") +
+          order.items
+            .map(function (item) {
+              return "<tr><td>" + escapeHtml(item.name) + "</td><td>" + item.qty + "</td><td>" +
+                formatPrice(item.price) + "</td><td>" + formatPrice(item.lineTotal) + "</td></tr>";
+            })
+            .join("") +
         "</tbody></table></div>" +
         '<div class="checkout-total"><span>ยอดรวมทั้งสิ้น</span><strong>' + formatPrice(order.total) + "</strong></div>" +
       "</div>" +
     "</div>" +
     '<div class="form-actions">' +
       '<select data-order-status-select>' +
-        orderStatuses.map(function (status) {
-          return '<option value="' + status + '"' + (status === order.status ? " selected" : "") + ">" + status + "</option>";
-        }).join("") +
+        orderStatuses
+          .map(function (status) {
+            return '<option value="' + status + '"' + (status === order.status ? " selected" : "") + ">" + status + "</option>";
+          })
+          .join("") +
       "</select>" +
       '<button class="btn btn--primary btn--small" type="button" data-save-status="' + order.id + '">บันทึกสถานะ</button>' +
     "</div>";
@@ -987,7 +1510,6 @@ function handleAdminOrderClick(event) {
     const select = el.orderDetail.querySelector("[data-order-status-select]");
     if (select) {
       setOrderStatus(saveBtn.getAttribute("data-save-status"), select.value);
-      renderOrderDetail();
     }
   }
 }
@@ -1000,7 +1522,7 @@ function handleOrderSearch() {
 function getAdminProducts() {
   const query = state.adminSearch.trim().toLowerCase();
   return state.products.filter(function (product) {
-    const matchCategory = !state.adminCategory || product.category === state.adminCategory;
+    const matchCategory = !state.adminCategory || String(product.categoryId) === state.adminCategory;
     const matchQuery = !query || product.name.toLowerCase().indexOf(query) !== -1 || product.code.toLowerCase().indexOf(query) !== -1;
     return matchCategory && matchQuery;
   });
@@ -1199,6 +1721,9 @@ function readProductForm() {
 }
 
 function validateProduct(data) {
+  if (!isSellerRole()) {
+    return "จัดการสินค้าได้เฉพาะบัญชีผู้ขายหรือผู้ดูแลเท่านั้น";
+  }
   if (!data.code) {
     return "กรุณากรอกรหัสสินค้า";
   }
@@ -1234,22 +1759,15 @@ function validateProduct(data) {
   return "";
 }
 
-function generateProductId() {
-  let number = 1;
-  while (state.products.some(function (product) {
-    return product.id === "PD-" + String(number).padStart(3, "0");
-  })) {
-    number += 1;
-  }
-  return "PD-" + String(number).padStart(3, "0");
-}
-
 function closeProductForm() {
   if (!el.productForm) {
     return;
   }
   el.productForm.classList.add("is-hidden");
   el.productForm.reset();
+  if (el.productStock) {
+    el.productStock.disabled = false;
+  }
   state.editingId = "";
   if (el.productSave) {
     el.productSave.textContent = "เพิ่มสินค้า";
@@ -1267,11 +1785,14 @@ function openProductForm(id) {
   if (el.productCode) el.productCode.value = product ? product.code : "";
   if (el.productName) el.productName.value = product ? product.name : "";
   if (el.productImage) el.productImage.value = product ? product.image : "";
-  if (el.productCategory) el.productCategory.value = product ? product.category : "";
+  if (el.productCategory) el.productCategory.value = product ? String(product.categoryId) : "";
   if (el.productDesc) el.productDesc.value = product ? product.desc : "";
   if (el.productCost) el.productCost.value = product ? product.cost : "";
   if (el.productPrice) el.productPrice.value = product ? product.price : "";
-  if (el.productStock) el.productStock.value = product ? product.stock : "";
+  if (el.productStock) {
+    el.productStock.disabled = Boolean(product);
+    el.productStock.value = product ? product.stock : "";
+  }
   if (el.productLow) el.productLow.value = product ? product.lowStock : "";
   if (el.productSave) el.productSave.textContent = product ? "บันทึกการแก้ไข" : "เพิ่มสินค้า";
 
@@ -1281,7 +1802,7 @@ function openProductForm(id) {
   }
 }
 
-function handleProductSubmit(event) {
+async function handleProductSubmit(event) {
   event.preventDefault();
 
   const data = readProductForm();
@@ -1291,40 +1812,35 @@ function handleProductSubmit(event) {
     return;
   }
 
-  if (state.editingId) {
-    const product = findProduct(state.editingId);
-    if (!product) {
-      showNotice("ไม่พบสินค้าที่ต้องการแก้ไข", "error");
-      return;
-    }
-    Object.assign(product, data);
-    closeProductForm();
-    commit("แก้ไขสินค้าเรียบร้อยแล้ว");
-    return;
-  }
-
-  state.products.push({
-    id: generateProductId(),
+  const payload = {
     code: data.code,
     name: data.name,
-    image: data.image,
-    category: data.category,
-    desc: data.desc,
-    cost: data.cost,
-    price: data.price,
-    initialStock: data.stock,
-    stock: data.stock,
-    lowStock: data.lowStock,
-    tag: "",
-    tone: tones[state.products.length % tones.length],
-    icon: categoryIcons[data.category] || "i-box"
-  });
+    image_url: data.image,
+    category_id: Number(data.category),
+    description: data.desc,
+    cost_price_satang: Math.round(data.cost * 100),
+    sale_price_satang: Math.round(data.price * 100),
+    low_stock: data.lowStock
+  };
 
-  closeProductForm();
-  commit("เพิ่มสินค้าเรียบร้อยแล้ว");
+  try {
+    if (state.editingId) {
+      await apiRequest("/products/" + state.editingId, { method: "PUT", body: payload });
+      closeProductForm();
+      await refreshData();
+      showNotice("แก้ไขสินค้าเรียบร้อยแล้ว", "success");
+    } else {
+      await apiRequest("/products", { method: "POST", body: Object.assign({ stock: data.stock }, payload) });
+      closeProductForm();
+      await refreshData();
+      showNotice("เพิ่มสินค้าเรียบร้อยแล้ว", "success");
+    }
+  } catch (requestError) {
+    showNotice(requestError.message, "error");
+  }
 }
 
-function handleAdminProductAction(event) {
+async function handleAdminProductAction(event) {
   const editBtn = event.target.closest("[data-edit]");
   if (editBtn) {
     openProductForm(editBtn.getAttribute("data-edit"));
@@ -1346,45 +1862,26 @@ function handleAdminProductAction(event) {
     return;
   }
 
-  state.products = state.products.filter(function (item) {
-    return item.id !== id;
-  });
-  state.cart = state.cart.filter(function (item) {
-    return item.id !== id;
-  });
+  try {
+    await apiRequest("/products/" + id, { method: "DELETE" });
+    state.products = state.products.filter(function (item) {
+      return item.id !== id;
+    });
+    state.cart = state.cart.filter(function (item) {
+      return item.id !== id;
+    });
 
-  if (state.detailId === id) {
-    state.detailId = state.products.length ? state.products[0].id : "";
+    if (state.detailId === id) {
+      state.detailId = state.products.length ? state.products[0].id : "";
+    }
+    if (state.editingId === id) {
+      closeProductForm();
+    }
+
+    commit("ลบสินค้าเรียบร้อยแล้ว");
+  } catch (error) {
+    showNotice(error.message, "error");
   }
-  if (state.editingId === id) {
-    closeProductForm();
-  }
-
-  commit("ลบสินค้าเรียบร้อยแล้ว");
-}
-
-function handleReset() {
-  if (!window.confirm("รีเซ็ตข้อมูลตัวอย่างและลบสินค้า สต็อก ตะกร้า และคำสั่งซื้อทั้งหมด ใช่หรือไม่?")) {
-    return;
-  }
-
-  state.products = clone(defaultProducts);
-  state.stockIns = clone(defaultStockIns);
-  state.cart = [];
-  state.orders = [];
-  state.currentOrderId = "";
-  state.selectedOrderId = "";
-  state.adminSearch = "";
-  state.adminCategory = "";
-  state.stockSearch = "";
-  state.orderSearch = "";
-  if (el.adminProductSearch) el.adminProductSearch.value = "";
-  if (el.adminProductCategory) el.adminProductCategory.value = "";
-  if (el.stockSearch) el.stockSearch.value = "";
-  if (el.adminOrderSearch) el.adminOrderSearch.value = "";
-  state.detailId = state.products[0] ? state.products[0].id : "";
-  closeProductForm();
-  commit("รีเซ็ตข้อมูลตัวอย่างเรียบร้อยแล้ว");
 }
 
 function handleStockSubmit(event) {
@@ -1433,6 +1930,86 @@ function handleStockSubmit(event) {
     el.stockForm.reset();
   }
   commit("รับสินค้าเข้าคลังเรียบร้อยแล้ว");
+}
+
+async function loadUsers() {
+  const rows = await apiRequest("/users");
+  state.users = Array.isArray(rows) ? rows : [];
+}
+
+function renderUsers() {
+  if (!el.adminUserBody) {
+    return;
+  }
+
+  if (!isAdminRole()) {
+    el.adminUserBody.innerHTML = '<tr><td colspan="5" class="empty-state">เฉพาะบัญชีผู้ดูแลเท่านั้นที่จัดการผู้ใช้ได้</td></tr>';
+    return;
+  }
+
+  if (!state.users.length) {
+    el.adminUserBody.innerHTML = '<tr><td colspan="5" class="empty-state">ไม่พบผู้ใช้</td></tr>';
+    return;
+  }
+
+  el.adminUserBody.innerHTML = state.users
+    .map(function (user) {
+      const isSelf = state.user && Number(user.id) === Number(state.user.id);
+      const roleBadge = '<span class="status status--' +
+        (user.role === "admin" ? "ship" : user.role === "seller" ? "done" : "wait") + '">' +
+        escapeHtml(roleNames[user.role] || user.role) + "</span>";
+
+      const select = isSelf
+        ? '<span class="result-count">บัญชีของตัวเอง (เปลี่ยนไม่ได้)</span>'
+        : '<select data-user-role="' + user.id + '">' +
+          roleOptions
+            .map(function (option) {
+              return '<option value="' + option.value + '"' + (option.value === user.role ? " selected" : "") + ">" + option.label + "</option>";
+            })
+            .join("") +
+          "</select>";
+
+      const saveButton = isSelf
+        ? ""
+        : '<button class="btn btn--primary btn--small" type="button" data-user-save="' + user.id + '">บันทึกบทบาท</button>';
+
+      return (
+        "<tr>" +
+          "<td>" + escapeHtml(user.full_name) + "</td>" +
+          "<td>" + escapeHtml(user.email) + "</td>" +
+          "<td>" + roleBadge + "</td>" +
+          "<td>" + select + "</td>" +
+          "<td>" + saveButton + "</td>" +
+        "</tr>"
+      );
+    })
+    .join("");
+
+  if (el.userCount) {
+    el.userCount.textContent = state.users.length + " บัญชี";
+  }
+}
+
+async function handleUserRoleClick(event) {
+  const saveBtn = event.target.closest("[data-user-save]");
+  if (!saveBtn || !el.adminUserBody) {
+    return;
+  }
+
+  const id = saveBtn.getAttribute("data-user-save");
+  const select = el.adminUserBody.querySelector('[data-user-role="' + id + '"]');
+  if (!select) {
+    return;
+  }
+
+  try {
+    const user = await apiRequest("/users/" + id + "/role", { method: "PUT", body: { role: select.value } });
+    showNotice("เปลี่ยนบทบาท " + user.full_name + " เป็น " + (roleNames[user.role] || user.role) + " แล้ว", "success");
+    await loadUsers();
+    renderUsers();
+  } catch (error) {
+    showNotice(error.message, "error");
+  }
 }
 
 function syncAdminTab() {
@@ -1486,6 +2063,20 @@ function toggleSidebar() {
 }
 
 function switchView(view) {
+  if (view === "admin" && !isSellerRole()) {
+    if (el.viewStore) {
+      el.viewStore.checked = true;
+    }
+    closeSidebar();
+    if (state.user) {
+      showStoreNotice("บัญชีผู้ซื้อเข้าถึงหลังบ้านไม่ได้ กรุณาใช้บัญชีผู้ขายหรือผู้ดูแล", "error");
+    } else {
+      showStoreView("account");
+      showStoreNotice("กรุณาเข้าสู่ระบบด้วยบัญชีผู้ขายหรือผู้ดูแลก่อนเข้าหลังบ้าน", "error");
+    }
+    return;
+  }
+
   const radio = view === "admin" ? el.viewAdmin : el.viewStore;
   if (radio) {
     radio.checked = true;
@@ -1495,12 +2086,26 @@ function switchView(view) {
 
   if (view === "admin") {
     syncAdminTab();
+    loadOrders()
+      .then(renderAll)
+      .catch(function () {});
   }
 }
 
 function handleViewChange() {
   closeSidebar();
   syncAdminTab();
+  if (el.viewAdmin && el.viewAdmin.checked && !isSellerRole()) {
+    if (el.viewStore) {
+      el.viewStore.checked = true;
+    }
+    if (state.user) {
+      showStoreNotice("บัญชีผู้ซื้อเข้าถึงหลังบ้านไม่ได้", "error");
+    } else {
+      showStoreView("account");
+      showStoreNotice("กรุณาเข้าสู่ระบบก่อนเข้าหลังบ้าน", "error");
+    }
+  }
 }
 
 function bindEvents() {
@@ -1588,8 +2193,28 @@ function bindEvents() {
     });
   }
 
-  if (el.resetData) {
-    el.resetData.addEventListener("click", handleReset);
+  if (el.sellerLogout) {
+    el.sellerLogout.addEventListener("click", handleLogout);
+  }
+
+  if (el.buyerLoginBtn) {
+    el.buyerLoginBtn.addEventListener("click", handleLogin);
+  }
+
+  if (el.buyerRegisterBtn) {
+    el.buyerRegisterBtn.addEventListener("click", handleBuyerRegister);
+  }
+
+  if (el.accountLogout) {
+    el.accountLogout.addEventListener("click", handleLogout);
+  }
+
+  if (el.myOrderList) {
+    el.myOrderList.addEventListener("click", handleMyOrderClick);
+  }
+
+  if (el.myOrderDetail) {
+    el.myOrderDetail.addEventListener("click", handleMyOrderClick);
   }
 
   if (el.stockForm) {
@@ -1615,6 +2240,10 @@ function bindEvents() {
     el.orderDetail.addEventListener("click", handleAdminOrderClick);
   }
 
+  if (el.adminUserBody) {
+    el.adminUserBody.addEventListener("click", handleUserRoleClick);
+  }
+
   document.querySelectorAll('label[for^="tab-"]').forEach(function (label) {
     label.addEventListener("click", function () {
       const radio = byId(label.getAttribute("for"));
@@ -1623,6 +2252,31 @@ function bindEvents() {
       }
       syncAdminTab();
       closeSidebar();
+      const tab = label.getAttribute("for");
+      if (tab === "tab-users") {
+        if (!isAdminRole()) {
+          const dashboard = byId("tab-dashboard");
+          if (dashboard) {
+            dashboard.checked = true;
+          }
+          syncAdminTab();
+          showNotice("จัดการผู้ใช้และบทบาทได้เฉพาะบัญชีผู้ดูแลเท่านั้น", "error");
+          return;
+        }
+        loadUsers()
+          .then(renderUsers)
+          .catch(function (error) {
+            showNotice("ดึงรายชื่อผู้ใช้ไม่สำเร็จ: " + error.message, "error");
+          });
+        return;
+      }
+      if (tab === "tab-orders" && state.token) {
+        loadOrders()
+          .then(renderAll)
+          .catch(function (error) {
+            showNotice("ดึงคำสั่งซื้อไม่สำเร็จ: " + error.message, "error");
+          });
+      }
     });
   });
 
@@ -1657,9 +2311,17 @@ function bindEvents() {
       closeSidebar();
     }
   });
+
+  document.addEventListener("error", function (event) {
+    const img = event.target;
+    if (!img || img.tagName !== "IMG" || !img.classList.contains("product-img")) {
+      return;
+    }
+    img.outerHTML = '<svg class="icon"><use href="#' + (img.getAttribute("data-fallback") || "i-box") + '"></use></svg>';
+  }, true);
 }
 
-function initApp() {
+async function initApp() {
   if (started) {
     return;
   }
@@ -1667,11 +2329,12 @@ function initApp() {
 
   cacheElements();
   loadData();
-  state.detailId = state.products.length ? state.products[0].id : "";
   bindEvents();
   renderAll();
   showStoreView("home", true);
   syncAdminTab();
+  await restoreSession();
+  await refreshData();
 }
 
 if (document.readyState === "loading") {

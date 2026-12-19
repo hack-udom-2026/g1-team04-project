@@ -53,6 +53,10 @@
             <svg class="icon"><use href="#i-cart"></use></svg>
             <span class="cart-count" id="cart-count">0</span>
           </a>
+          <a class="account-chip" href="#my-orders" id="account-chip">
+            <svg class="icon"><use href="#i-user"></use></svg>
+            <span id="account-chip-name">บัญชีของฉัน</span>
+          </a>
           <label class="admin-entry" for="view-admin">
             <svg class="icon"><use href="#i-user"></use></svg>
             <span>สำหรับผู้ขาย</span>
@@ -64,6 +68,8 @@
         <a href="#products">สินค้าทั้งหมด</a>
         <a href="#categories">หมวดหมู่สินค้า</a>
         <a href="#featured">สินค้าแนะนำ</a>
+        <a href="#my-orders">คำสั่งซื้อของฉัน</a>
+        <a href="#about">เกี่ยวกับเรา</a>
         <span class="nav-spacer"></span>
         <a href="#product-detail">รายละเอียดสินค้า</a>
         <a href="#cart-area">ตะกร้าสินค้า</a>
@@ -74,19 +80,24 @@
       <div class="notice" id="store-notice" role="status"></div>
       <section class="container banner" id="home">
         <div class="banner-content">
-          <span class="pill pill--light">ร้านค้าออนไลน์ของเรา</span>
-          <h1>ช้อปง่าย ส่งไว<br>ในราคาที่คุ้มค่า</h1>
-          <p>สินค้าคัดสรรดี มีคุณภาพ จัดส่งรวดเร็วทั่วประเทศ พร้อมบริการหลังการขายที่ใส่ใจทุกออเดอร์</p>
+          <span class="pill pill--light">ร้านค้าออนไลน์ที่น่าเชื่อถือ</span>
+          <h1>ช้อปง่าย ปลอดภัย<br>ส่งไวทุกออเดอร์</h1>
+          <p>สินค้าคัดสรรคุณภาพดี ราคาโปร่งใส ตรวจสอบสต็อกได้แบบเรียลไทม์ พร้อมแจ้งสถานะคำสั่งซื้อทุกขั้นตอนจนถึงมือคุณ</p>
           <div class="banner-actions">
             <a class="btn btn--light" href="#products">ดูสินค้าทั้งหมด</a>
-            <a class="btn btn--outline-light" href="#categories">ดูหมวดหมู่</a>
+            <a class="btn btn--outline-light" href="#categories">เลือกดูหมวดหมู่</a>
           </div>
+          <ul class="banner-points">
+            <li><svg class="icon"><use href="#i-truck"></use></svg>จัดส่ง 1-2 วันทำการ</li>
+            <li><svg class="icon"><use href="#i-shield"></use></svg>ตรวจสอบสินค้าก่อนส่ง</li>
+            <li><svg class="icon"><use href="#i-star"></use></svg>รีวิวจากผู้ซื้อจริงเท่านั้น</li>
+          </ul>
         </div>
         <div class="banner-art" aria-hidden="true">
           <div class="art-card art-card--back"></div>
           <div class="art-card art-card--front">
             <svg class="icon"><use href="#i-box"></use></svg>
-            <span>สินค้าดีเด่นประจำวัน</span>
+            <span>สินค้าคัดสรรทุกวัน</span>
           </div>
           <div class="art-badge">ใหม่</div>
         </div>
@@ -95,7 +106,8 @@
       <section class="container features" id="features" aria-label="จุดเด่นของร้าน">
         <div class="feature"><svg class="icon"><use href="#i-truck"></use></svg><div><strong>จัดส่งรวดเร็ว</strong><small>ภายใน 1-2 วันทำการ</small></div></div>
         <div class="feature"><svg class="icon"><use href="#i-shield"></use></svg><div><strong>สินค้ามีคุณภาพ</strong><small>คัดสรรและตรวจสอบก่อนส่ง</small></div></div>
-        <div class="feature"><svg class="icon"><use href="#i-star"></use></svg><div><strong>ราคาคุ้มค่า</strong><small>โปรโมชันทุกสัปดาห์</small></div></div>
+        <div class="feature"><svg class="icon"><use href="#i-box"></use></svg><div><strong>สต็อกแบบเรียลไทม์</strong><small>ราคาและจำนวนมาจากฐานข้อมูลจริง</small></div></div>
+        <div class="feature"><svg class="icon"><use href="#i-receipt"></use></svg><div><strong>ดูแลทุกคำสั่งซื้อ</strong><small>แจ้งสถานะตั้งแต่ยืนยันจนจัดส่ง</small></div></div>
       </section>
 
       <section class="container section" id="categories">
@@ -123,7 +135,7 @@
       <section class="container section" id="products">
         <div class="section-head">
           <div><span class="eyebrow">แคตตาล็อก</span><h2>สินค้าทั้งหมด</h2></div>
-          <span class="result-count" id="result-count">พบ 12 สินค้า</span>
+          <span class="result-count" id="result-count">พบ 0 สินค้า</span>
         </div>
         <div class="product-grid" id="all-grid"></div>
       </section>
@@ -136,18 +148,33 @@
         <div class="detail-panel">
           <div class="detail-image thumb--a" id="detail-image"><svg class="icon"><use href="#i-box"></use></svg><span>รูปภาพสินค้า</span></div>
           <div class="detail-info">
-            <span class="pill" id="detail-tag">แนะนำ</span>
-            <h3 id="detail-name">เสื้อยืดคอกลมผ้าคอตตอน</h3>
-            <p class="detail-price" id="detail-price">฿290</p>
-            <p class="product-stock" id="detail-stock">คงเหลือ 24 ชิ้น</p>
-            <p class="detail-desc" id="detail-desc">เนื้อผ้านุ่ม ระบายอากาศดี ตัดเย็บเรียบร้อย เหมาะสำหรับใส่ทุกวัน มีหลายไซส์ให้เลือก</p>
+            <span class="pill" id="detail-tag">สินค้า</span>
+            <h3 id="detail-name">ชื่อสินค้า</h3>
+            <p class="detail-price" id="detail-price">฿0</p>
+            <p class="detail-rating" id="detail-rating"></p>
+            <p class="product-stock" id="detail-stock">คงเหลือ 0 ชิ้น</p>
+            <p class="detail-desc" id="detail-desc"></p>
             <div class="detail-actions">
               <div class="quantity"><button type="button" id="detail-minus" aria-label="ลดจำนวน">−</button><span id="detail-qty">1</span><button type="button" id="detail-plus" aria-label="เพิ่มจำนวน">+</button></div>
               <button class="btn btn--primary" id="detail-add" type="button">เพิ่มลงตะกร้า</button>
               <a class="btn btn--outline" href="#cart-area">ไปตะกร้า</a>
             </div>
+            <ul class="detail-assurance">
+              <li>ระบบตรวจสอบสต็อกจริงก่อนยืนยันทุกคำสั่งซื้อ</li>
+              <li>แจ้งสถานะทุกขั้นตอน: รอตรวจสอบ → กำลังดำเนินการ → สำเร็จ</li>
+              <li>ข้อมูลผู้ซื้อถูกเก็บอย่างปลอดภัย ใช้เพื่อการจัดส่งเท่านั้น</li>
+            </ul>
             <p class="hint">เลือกจำนวนแล้วกดเพิ่มลงตะกร้าได้ทันที</p>
           </div>
+        </div>
+        <div class="detail-reviews" id="detail-reviews">
+          <div class="detail-reviews-head">
+            <div><span class="eyebrow">รีวิวจากผู้ซื้อ</span><h2>คะแนนและความคิดเห็น</h2></div>
+            <span class="result-count" id="detail-review-count">0 รีวิว</span>
+          </div>
+          <div class="review-summary" id="detail-review-summary"></div>
+          <div class="review-list" id="detail-review-list"></div>
+          <p class="hint">รีวิวจะแสดงเฉพาะจากผู้ซื้อที่สั่งซื้อสินค้านี้จริง เพื่อให้คะแนนเชื่อถือได้ ไม่มีรีวิวปลอม</p>
         </div>
       </section>
 
@@ -193,6 +220,7 @@
               <button class="btn btn--primary" type="submit">ยืนยันคำสั่งซื้อ</button>
               <a class="btn btn--outline" href="#products">เลือกสินค้าต่อ</a>
             </div>
+            <p class="hint form-field--full">ระบบจะตรวจสอบสต็อกล่าสุดอีกครั้งก่อนบันทึกคำสั่งซื้อ และข้อมูลของคุณถูกใช้เพื่อการจัดส่งเท่านั้น</p>
           </form>
           <div class="checkout-summary">
             <h3>สรุปรายการสินค้า</h3>
@@ -207,13 +235,79 @@
         <div class="panel success-panel">
           <span class="pill">สั่งซื้อสำเร็จ</span>
           <h2>ขอบคุณสำหรับคำสั่งซื้อ</h2>
-          <p>หมายเลขคำสั่งซื้อของคุณ: <strong id="success-order-id"></strong></p>
-          <p class="hint">สถานะเริ่มต้นคือ "รอตรวจสอบ" ทางร้านจะดำเนินการตามลำดับ</p>
+          <p>เลขที่คำสั่งซื้อของคุณ: <strong id="success-order-id"></strong></p>
+          <p class="hint">คำสั่งซื้อถูกบันทึกลงฐานข้อมูลของร้านแล้ว สถานะเริ่มต้นคือ "รอตรวจสอบ"</p>
           <div id="success-detail"></div>
           <div class="form-actions">
-            <a class="btn btn--primary" href="#products">เลือกสินค้าต่อ</a>
-            <a class="btn btn--outline" href="#home">กลับหน้าแรก</a>
+            <a class="btn btn--primary" href="#my-orders">ดูคำสั่งซื้อของฉัน</a>
+            <a class="btn btn--outline" href="#products">เลือกสินค้าต่อ</a>
           </div>
+        </div>
+      </section>
+
+      <section class="container section is-hidden" id="account">
+        <div class="section-head">
+          <div><span class="eyebrow">บัญชีผู้ใช้</span><h2>เข้าสู่ระบบ</h2></div>
+          <a class="text-link" href="#products">← กลับไปเลือกสินค้า</a>
+        </div>
+        <div class="account-grid">
+          <form class="form-grid account-card" id="buyer-auth">
+            <div class="form-field"><label for="buyer-name">ชื่อ-นามสกุล (ใช้ตอนสมัครบัญชีใหม่)</label><input id="buyer-name" type="text" placeholder="ชื่อ-นามสกุล"></div>
+            <div class="form-field"><label for="buyer-email">อีเมล</label><input id="buyer-email" type="email" placeholder="you@example.com" required></div>
+            <div class="form-field"><label for="buyer-password">รหัสผ่าน (อย่างน้อย 6 ตัวอักษร)</label><input id="buyer-password" type="password" placeholder="รหัสผ่าน" required></div>
+            <div class="form-actions form-field--full">
+              <button class="btn btn--primary" id="buyer-login-btn" type="button">เข้าสู่ระบบ</button>
+              <button class="btn btn--outline" id="buyer-register-btn" type="button">สมัครบัญชีใหม่</button>
+            </div>
+          </form>
+          <article class="about-card">
+            <h3>หน้าล็อกอินเดียวสำหรับทุกบทบาท</h3>
+            <ul class="about-points">
+              <li><strong>ผู้ซื้อ</strong> — ล็อกอินแล้วไปหน้า "คำสั่งซื้อของฉัน" ของบัญชีตัวเอง</li>
+              <li><strong>ผู้ขาย / ผู้ดูแล</strong> — ล็อกอินแล้วเข้าหลังบ้านของร้านทันที</li>
+              <li>ผู้สมัครใหม่ได้บทบาท "ผู้ซื้อ" อัตโนมัติ — ระบบตรวจบทบาทจากฐานข้อมูลทุกครั้ง</li>
+            </ul>
+            <h3>ทำไมต้องเข้าสู่ระบบ?</h3>
+            <p>ประวัติคำสั่งซื้อถูกเก็บในฐานข้อมูลของร้าน เห็นเฉพาะของบัญชีตัวเอง กลับมาใช้ใหม่ทุกอุปกรณ์</p>
+            <p class="hint">ผู้ซื้อยังเดินดูสินค้าได้โดยไม่ต้องล็อกอิน</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="container section is-hidden" id="my-orders">
+        <div class="section-head">
+          <div><span class="eyebrow">บัญชีผู้ซื้อ</span><h2>คำสั่งซื้อของฉัน</h2></div>
+          <span class="result-count" id="my-orders-count"></span>
+        </div>
+        <div class="account-bar" id="account-bar">
+          <svg class="icon"><use href="#i-user"></use></svg>
+          <div><strong id="account-bar-name"></strong><small id="account-bar-role"></small></div>
+          <button class="btn btn--outline btn--small" id="account-logout" type="button">ออกจากระบบ</button>
+        </div>
+        <div class="order-list" id="my-order-list"></div>
+        <div class="order-detail-panel is-hidden" id="my-order-detail"></div>
+      </section>
+
+      <section class="container section" id="about">
+        <div class="about-grid">
+          <article class="about-card">
+            <span class="eyebrow">เกี่ยวกับร้านค้า</span>
+            <h2>สไมล์ช็อป — ร้านออนไลน์ที่ใส่ใจทุกคำสั่งซื้อ</h2>
+            <p>เราคัดสรรสินค้าคุณภาพในราคาโปร่งใส ทุกรายการบนหน้าเว็บดึงมาจากฐานข้อมูลจริงของร้าน ทั้งราคา จำนวนสต็อก และรูปภาพ เพื่อให้ผู้ซื้อเห็นข้อมูลตรงกับที่ร้านมีอยู่จริง</p>
+            <ul class="about-points">
+              <li>ตรวจสอบสต็อกก่อนยืนยันคำสั่งซื้อ ลดปัญหาสั่งแล้วสินค้าหมด</li>
+              <li>รีวิวแสดงเฉพาะจากผู้ซื้อที่สั่งซื้อจริง ไม่มีรีวิวหรือคะแนนปลอม</li>
+              <li>ทีมงานพร้อมช่วยเหลือผ่านทุกช่องทางในเวลาทำการ</li>
+            </ul>
+          </article>
+          <article class="about-card">
+            <h3>ช่องทางติดต่อ</h3>
+            <p>โทรศัพท์: 02-123-4567<br>อีเมล: contact@smileshop.example<br>Line ID: @smileshop</p>
+            <h3>การจัดการคำสั่งซื้อ</h3>
+            <p>คำสั่งซื้อเริ่มต้นที่สถานะ "รอตรวจสอบ" ทางร้านตรวจสอบสต็อกและจัดเตรียมสินค้า แล้วอัปเดตเป็น "กำลังดำเนินการ" และ "สำเร็จ" ตามลำดับ ผู้ซื้อสามารถสอบถามสถานะได้ทุกช่องทาง</p>
+            <h3>ความปลอดภัยของข้อมูล</h3>
+            <p>ข้อมูลการสั่งซื้อและที่อยู่จัดส่งถูกเก็บในฐานข้อมูลของระบบเพื่อการจัดส่งเท่านั้น รหัสผ่านของบัญชีผู้ใช้ถูกเก็บในรูปแบบที่อ่านกลับไม่ได้</p>
+          </article>
         </div>
       </section>
     </main>
@@ -226,6 +320,7 @@
             <span class="brand-text"><strong>สไมล์ช็อป</strong><small>Smile Shop</small></span>
           </a>
           <p>ร้านค้าออนไลน์ที่คัดสรรสินค้าดี มีคุณภาพ ในราคาที่คุ้มค่า ส่งมอบความสุขให้คุณทุกวัน</p>
+          <p>ข้อมูลการสั่งซื้อของคุณถูกเก็บอย่างปลอดภัย และใช้เพื่อการจัดส่งเท่านั้น</p>
         </div>
         <div><h4>ติดต่อเรา</h4><p>โทรศัพท์: 02-123-4567<br>อีเมล: contact@smileshop.example<br>Line ID: @smileshop</p></div>
         <div><h4>ที่อยู่ร้าน</h4><p>123 ถนนสุขุมวิท แขวงคลองเตย<br>เขตคลองเตย กรุงเทพมหานคร 10110</p></div>
@@ -243,6 +338,7 @@
     <input class="tab-toggle" type="radio" name="admin-tab" id="tab-expenses">
     <input class="tab-toggle" type="radio" name="admin-tab" id="tab-history">
     <input class="tab-toggle" type="radio" name="admin-tab" id="tab-reports">
+    <input class="tab-toggle" type="radio" name="admin-tab" id="tab-users">
 
     <aside class="sidebar">
       <div class="sidebar-brand">
@@ -258,6 +354,7 @@
         <label class="sidebar-link" for="tab-expenses"><svg class="icon"><use href="#i-wallet"></use></svg><span>รายจ่าย</span></label>
         <label class="sidebar-link" for="tab-history"><svg class="icon"><use href="#i-clock"></use></svg><span>ประวัติการขาย</span></label>
         <label class="sidebar-link" for="tab-reports"><svg class="icon"><use href="#i-chart"></use></svg><span>รายงาน</span></label>
+        <label class="sidebar-link" for="tab-users" id="users-tab-label"><svg class="icon"><use href="#i-user"></use></svg><span>ผู้ใช้และบทบาท</span></label>
         <span class="sidebar-title">อื่น ๆ</span>
         <label class="sidebar-link sidebar-link--back" for="view-store"><svg class="icon"><use href="#i-back"></use></svg><span>กลับหน้าร้าน</span></label>
       </nav>
@@ -271,7 +368,15 @@
           <button class="menu-toggle" id="menu-toggle" type="button" aria-label="เปิดเมนู" aria-expanded="false"><svg class="icon"><use href="#i-menu"></use></svg></button>
           <div><span class="eyebrow">ระบบจัดการร้านค้า</span><h1 id="page-title">Dashboard</h1></div>
         </div>
-        <div class="topbar-right"><span class="date-label">วันที่ 18 ธันวาคม 2026</span><span class="avatar">A</span></div>
+        <div class="topbar-right">
+          <span class="date-label">วันที่ 18 ธันวาคม 2026</span>
+          <div class="seller-info is-hidden" id="seller-info">
+            <svg class="icon"><use href="#i-user"></use></svg>
+            <div><strong id="seller-who"></strong><small>ผู้ใช้งานหลังบ้าน</small></div>
+            <button class="btn btn--outline btn--small" id="seller-logout" type="button">ออกจากระบบ</button>
+          </div>
+          <span class="avatar" id="admin-avatar">S</span>
+        </div>
       </header>
       <div class="notice" id="notice" role="status"></div>
 
@@ -310,13 +415,12 @@
             <div><h2>จัดการสินค้า</h2><p>เพิ่ม แก้ไข ลบ และค้นหาสินค้าทั้งหมดในร้านค้า</p></div>
             <div class="row-actions">
               <button class="btn btn--primary" id="product-add" type="button"><svg class="icon"><use href="#i-plus"></use></svg>เพิ่มสินค้า</button>
-              <button class="btn btn--outline" id="reset-data" type="button">รีเซ็ตข้อมูลตัวอย่าง</button>
             </div>
           </div>
           <form class="form-grid is-hidden" id="product-form">
             <div class="form-field"><label for="product-code">รหัสสินค้า</label><input id="product-code" type="text" required></div>
             <div class="form-field"><label for="product-name">ชื่อสินค้า</label><input id="product-name" type="text" required></div>
-            <div class="form-field form-field--full"><label for="product-image">ลิงก์รูปภาพ (เว้นไว้เพื่อใช้รูปตัวอย่าง)</label><input id="product-image" type="text" placeholder="https://..."></div>
+            <div class="form-field form-field--full"><label for="product-image">ลิงก์รูปภาพ (เว้นไว้เพื่อใช้รูปสำรอง)</label><input id="product-image" type="text" placeholder="https://..."></div>
             <div class="form-field"><label for="product-category">หมวดหมู่</label><select id="product-category" required><option value="">เลือกหมวดหมู่</option><option value="เสื้อผ้า">เสื้อผ้า</option><option value="อิเล็กทรอนิกส์">อิเล็กทรอนิกส์</option><option value="ของใช้ในบ้าน">ของใช้ในบ้าน</option><option value="ความงาม">ความงาม</option><option value="ของขวัญ">ของขวัญ</option></select></div>
             <div class="form-field"><label for="product-desc">รายละเอียดสินค้า</label><input id="product-desc" type="text"></div>
             <div class="form-field"><label for="product-cost">ราคาทุน (บาท)</label><input id="product-cost" type="number" min="0" step="0.01" required></div>
@@ -440,6 +544,22 @@
             <div class="chart-row"><span>ต้นทุน</span><div class="chart-track"><div class="chart-bar bar--amber"></div></div><strong>฿8,750</strong></div>
             <div class="chart-row"><span>กำไร</span><div class="chart-track"><div class="chart-bar bar--blue"></div></div><strong>฿33,300</strong></div>
           </div>
+        </div>
+      </section>
+
+      <section class="admin-section" id="panel-users">
+        <div class="panel">
+          <div class="panel-head">
+            <div><h2>จัดการผู้ใช้และบทบาท</h2><p>สำหรับผู้ดูแลเท่านั้น — ผู้สมัครใหม่จะได้บทบาท "ผู้ซื้อ" โดยอัตโนมัติ</p></div>
+            <span class="result-count" id="user-count"></span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>ชื่อ-นามสกุล</th><th>อีเมล</th><th>บทบาทปัจจุบัน</th><th>เปลี่ยนบทบาทเป็น</th><th>จัดการ</th></tr></thead>
+              <tbody id="admin-user-body"></tbody>
+            </table>
+          </div>
+          <p class="hint">ผู้ซื้อและผู้ขายเปลี่ยนบทบาทเองไม่ได้ และผู้ดูแลเปลี่ยนบทบาทของตัวเองไม่ได้เพื่อป้องกันการสูญเสียสิทธิ์ผู้ดูแล</p>
         </div>
       </section>
     </main>

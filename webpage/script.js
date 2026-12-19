@@ -326,6 +326,9 @@ function renderAuthState() {
   if (el.sellerEntry) {
     el.sellerEntry.classList.toggle("is-hidden", Boolean(state.user) && !isSellerRole());
   }
+  if (el.myOrdersLink) {
+    el.myOrdersLink.classList.toggle("is-hidden", isSellerRole());
+  }
 }
 
 async function handleLogin() {
@@ -384,14 +387,24 @@ async function handleOwnerRegister() {
 }
 
 async function refreshFirstRunStatus() {
-  if (!el.firstOwnerBox) {
+  if (!el.firstOwnerBox && !el.toSellerLinkBox) {
     return;
   }
   try {
     const status = await apiRequest("/auth/first-run");
-    el.firstOwnerBox.classList.toggle("is-hidden", !status.open);
+    if (el.firstOwnerBox) {
+      el.firstOwnerBox.classList.toggle("is-hidden", !status.open);
+    }
+    if (el.toSellerLinkBox) {
+      el.toSellerLinkBox.classList.toggle("is-hidden", !status.open);
+    }
   } catch (error) {
-    el.firstOwnerBox.classList.add("is-hidden");
+    if (el.firstOwnerBox) {
+      el.firstOwnerBox.classList.add("is-hidden");
+    }
+    if (el.toSellerLinkBox) {
+      el.toSellerLinkBox.classList.add("is-hidden");
+    }
   }
 }
 
@@ -537,6 +550,7 @@ function cacheElements() {
     myOrdersCount: byId("my-orders-count"),
     myOrderList: byId("my-order-list"),
     myOrderDetail: byId("my-order-detail"),
+    myOrdersLink: byId("my-orders-link"),
     pageTitle: byId("page-title"),
     menuToggle: byId("menu-toggle"),
     sidebarBackdrop: byId("sidebar-backdrop"),
@@ -568,6 +582,7 @@ function cacheElements() {
     sellerPassword: byId("seller-password"),
     sellerLoginBtn: byId("seller-login-btn"),
     firstOwnerBox: byId("first-owner-box"),
+    toSellerLinkBox: byId("to-seller-link-box"),
     ownerName: byId("owner-name"),
     ownerEmail: byId("owner-email"),
     ownerPassword: byId("owner-password"),
@@ -692,7 +707,7 @@ function showStoreView(view, skipScroll) {
     renderCart();
   }
 
-  if (view === "seller-login") {
+  if (view === "seller-login" || view === "account") {
     refreshFirstRunStatus();
   }
 
@@ -1322,6 +1337,16 @@ function handleMyOrderClick(event) {
 }
 
 async function openMyOrders() {
+  if (isSellerRole()) {
+    showStoreNotice("ผู้ขาย/ผู้ดูแลดูคำสั่งซื้อได้ที่หลังบ้าน (แท็บคำสั่งซื้อ)", "success");
+    switchView("admin");
+    const tab = byId("tab-orders");
+    if (tab) {
+      tab.checked = true;
+    }
+    syncAdminTab();
+    return;
+  }
   if (!state.user) {
     showStoreView("account");
     showStoreNotice("กรุณาเข้าสู่ระบบเพื่อดูคำสั่งซื้อของคุณ", "error");

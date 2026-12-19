@@ -68,7 +68,7 @@
         <a href="#products">สินค้าทั้งหมด</a>
         <a href="#categories">หมวดหมู่สินค้า</a>
         <a href="#featured">สินค้าแนะนำ</a>
-        <a href="#my-orders">คำสั่งซื้อของฉัน</a>
+        <a href="#my-orders" id="my-orders-link">คำสั่งซื้อของฉัน</a>
         <a href="#about">เกี่ยวกับเรา</a>
         <span class="nav-spacer"></span>
         <a href="#product-detail">รายละเอียดสินค้า</a>
@@ -259,8 +259,8 @@
               <button class="btn btn--primary" id="buyer-login-btn" type="button">เข้าสู่ระบบผู้ซื้อ</button>
               <button class="btn btn--outline" id="buyer-register-btn" type="button">สมัครสมาชิกผู้ซื้อ</button>
             </div>
-            <div class="form-actions form-field--full">
-              <a class="btn btn--outline btn--small" href="#seller-login">เป็นผู้ขายของร้าน? ไปหน้าเข้าสู่ระบบผู้ขาย →</a>
+            <div class="form-actions form-field--full is-hidden" id="to-seller-link-box">
+              <a class="btn btn--outline btn--small" href="#seller-login">ยังไม่มีผู้ขายในระบบ — ไปหน้าสมัครเจ้าของร้าน →</a>
             </div>
           </form>
           <article class="about-card">

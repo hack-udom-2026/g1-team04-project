@@ -52,6 +52,8 @@ const categoryIcons = {
   "ของขวัญ": "i-receipt"
 };
 
+const categoryTones = ["cat--green", "cat--blue", "cat--sand", "cat--pink", "cat--purple"];
+
 const state = {
   products: [],
   categories: [],
@@ -649,17 +651,31 @@ function getVisibleProducts() {
   });
 }
 
-function updateCategoryCounts() {
-  document.querySelectorAll("[data-category]").forEach(function (card) {
-    const category = card.getAttribute("data-category");
-    const count = state.products.filter(function (product) {
-      return product.category === category;
-    }).length;
-    const label = card.querySelector("small");
-    if (label) {
-      label.textContent = count + " สินค้า";
-    }
-  });
+function renderCategoryGrid() {
+  if (!el.categoryGrid) {
+    return;
+  }
+
+  if (!state.categories.length) {
+    el.categoryGrid.innerHTML = '<p class="empty-state">ยังไม่มีหมวดหมู่ในร้าน</p>';
+    return;
+  }
+
+  el.categoryGrid.innerHTML = state.categories
+    .map(function (category, index) {
+      const count = state.products.filter(function (product) {
+        return product.categoryId === Number(category.id);
+      }).length;
+      const icon = categoryIcons[category.name] || "i-box";
+      return (
+        '<a class="category-card" href="#products" data-category="' + escapeHtml(category.name) + '">' +
+          '<span class="cat-icon ' + categoryTones[index % categoryTones.length] + '"><svg class="icon"><use href="#' + icon + '"></use></svg></span>' +
+          "<strong>" + escapeHtml(category.name) + "</strong>" +
+          "<small>" + count + " สินค้า</small>" +
+        "</a>"
+      );
+    })
+    .join("");
 }
 
 function renderProducts() {
@@ -685,8 +701,6 @@ function renderProducts() {
   if (el.resultCount) {
     el.resultCount.textContent = "พบ " + visible.length + " สินค้า";
   }
-
-  updateCategoryCounts();
 }
 
 function showStoreView(view, skipScroll) {
@@ -1797,6 +1811,7 @@ function renderDashboardStats() {
 }
 
 function renderAll() {
+  renderCategoryGrid();
   renderProducts();
   renderAdminProducts();
   renderAdminStock();

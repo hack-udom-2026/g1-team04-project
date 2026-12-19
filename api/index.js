@@ -164,13 +164,67 @@ async function ensureSchema() {
   schemaReady = true;
 }
 
+const SEED_CATEGORIES = [
+  { id: 1, name: "เสื้อผ้า" },
+  { id: 2, name: "อิเล็กทรอนิกส์" },
+  { id: 3, name: "ของใช้ในบ้าน" },
+  { id: 4, name: "ความงาม" },
+  { id: 5, name: "ของขวัญ" }
+];
+
+const SEED_PRODUCTS = [
+  { id: 1, code: "PD-001", name: "เสื้อยืดคอกลมผ้าคอตตอน", category_id: 1, description: "เนื้อผ้านุ่ม ระบายอากาศดี ตัดเย็บเรียบร้อย เหมาะสำหรับใส่ทุกวัน มีหลายไซส์ให้เลือก", image_url: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=640&q=80", cost_price_satang: 15000, sale_price_satang: 29000, stock: 21, low_stock: 5 },
+  { id: 2, code: "PD-002", name: "หูฟังบลูทูธแบบไร้สาย", category_id: 2, description: "เสียงชัดเจน แบตเตอรี่ใช้งานได้นาน เชื่อมต่อเร็ว รองรับทุกอุปกรณ์", image_url: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=640&q=80", cost_price_satang: 75000, sale_price_satang: 129000, stock: 9, low_stock: 5 },
+  { id: 3, code: "PD-003", name: "ชุดแก้วน้ำสไตล์มินิมอล", category_id: 3, description: "แก้ว ceramic ผิวด้าน รูปทรงเรียบง่าย เหมาะกับทุกสไตล์การตกแต่งบ้าน", image_url: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Glassware_Set_Owned_by_Pierre_Laclede.jpg/960px-Glassware_Set_Owned_by_Pierre_Laclede.jpg", cost_price_satang: 25000, sale_price_satang: 45000, stock: 30, low_stock: 8 },
+  { id: 4, code: "PD-004", name: "โลชั่นบำรุงผิวสูตรธรรมชาติ", category_id: 4, description: "สูตรอ่อนโยน ไม่มีแอลกอฮอล์ ให้ความชุ่มชื้นยาวนาน เหมาะกับทุกสภาพผิว", image_url: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/Lotion_02.jpg/960px-Lotion_02.jpg", cost_price_satang: 20000, sale_price_satang: 35000, stock: 8, low_stock: 10 },
+  { id: 5, code: "PD-005", name: "กระเป๋าผ้าใส่ของได้หลายใบ", category_id: 1, description: "ผ้าหนาทน ใส่ของได้เยอะ มีช่องซิปด้านใน พกพาสะดวกทุกวัน", image_url: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Canvas_two-tone_tote_Navy_and_Natural7_%289038437258%29.jpg/960px-Canvas_two-tone_tote_Navy_and_Natural7_%289038437258%29.jpg", cost_price_satang: 18000, sale_price_satang: 35000, stock: 16, low_stock: 5 },
+  { id: 6, code: "PD-006", name: "สายชาร์จ TYPE-C ความยาว 1.5 ม.", category_id: 2, description: "ชาร์จเร็ว รองรับกำลังไฟสูง ความยาวกำลังดี ใช้งานได้ทุกอุปกรณ์", image_url: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/USB-C_cable_2017_A.jpg/960px-USB-C_cable_2017_A.jpg", cost_price_satang: 9000, sale_price_satang: 19900, stock: 42, low_stock: 10 },
+  { id: 7, code: "PD-007", name: "ปลอกหมอนผ้าฝ้าย 2 ชิ้น", category_id: 3, description: "ผ้าฝ้าย 100% นุ่มสบาย ซักง่าย ไม่ยุบตัว แถมมา 2 ชิ้นในชุดเดียว", image_url: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a1/Embroidered_pillowcase_01.jpg/960px-Embroidered_pillowcase_01.jpg", cost_price_satang: 16000, sale_price_satang: 29900, stock: 0, low_stock: 5 },
+  { id: 8, code: "PD-008", name: "ชุดสติกเกอร์ของขวัญลายน่ารัก", category_id: 5, description: "สติกเกอร์ลายการ์ตูนน่ารัก แกะง่าย ติดแน่น เหมาะสำหรับห่อของขวัญ", image_url: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cc/Dot_stickers_-_Small_and_large_-_6_sheets.jpg/960px-Dot_stickers_-_Small_and_large_-_6_sheets.jpg", cost_price_satang: 5000, sale_price_satang: 12000, stock: 55, low_stock: 10 }
+];
+
+let seedChecked = false;
+
+async function ensureSeed() {
+  if (seedChecked) {
+    return;
+  }
+  seedChecked = true;
+  const counts = await env.DB.prepare(
+    "SELECT (SELECT COUNT(*) FROM categories) AS categories, (SELECT COUNT(*) FROM products) AS products"
+  ).first();
+  if (Number(counts.categories) > 0 || Number(counts.products) > 0) {
+    return;
+  }
+  const stmts = SEED_CATEGORIES.map((category) =>
+    env.DB.prepare("INSERT INTO categories (id, name) VALUES (?, ?)").bind(category.id, category.name)
+  );
+  for (const product of SEED_PRODUCTS) {
+    stmts.push(env.DB.prepare(
+      `INSERT INTO products (id, code, name, category_id, description, image_url, cost_price_satang, sale_price_satang, stock, low_stock)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).bind(product.id, product.code, product.name, product.category_id, product.description,
+      product.image_url, product.cost_price_satang, product.sale_price_satang, product.stock, product.low_stock));
+  }
+  await env.DB.batch(stmts);
+}
+
 app.use(async (req, res, next) => {
   try {
     await ensureSchema();
-    next();
   } catch (error) {
     next(error);
+    return;
   }
+  try {
+    await ensureSeed();
+  } catch (error) {
+    if (!String(error && error.message).includes("UNIQUE constraint")) {
+      next(error);
+      return;
+    }
+  }
+  next();
 });
 
 const toHex = (buffer) =>

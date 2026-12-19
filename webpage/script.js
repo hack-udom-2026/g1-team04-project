@@ -25,6 +25,7 @@ const storeViews = {
   featured: ["featured"],
   about: ["about"],
   account: ["account"],
+  "seller-login": ["seller-login"],
   "my-orders": ["my-orders"],
   "product-detail": ["product-detail"],
   "cart-area": ["cart-area"],
@@ -325,55 +326,9 @@ function renderAuthState() {
   if (el.usersTabLabel) {
     el.usersTabLabel.classList.toggle("is-hidden", !isAdminRole());
   }
-}
-
-function routeAfterLogin(user) {
-  if (user.role === "seller" || user.role === "admin") {
-    showNotice(
-      "เข้าสู่ระบบ" + (user.role === "admin" ? "ผู้ดูแล" : "ผู้ขาย") + "สำเร็จ ยินดีต้อนรับ " + user.full_name,
-      "success"
-    );
-    switchView("admin");
-  } else {
-    showStoreNotice("เข้าสู่ระบบสำเร็จ ยินดีต้อนรับ " + user.full_name, "success");
-    openMyOrders();
+  if (el.sellerEntry) {
+    el.sellerEntry.classList.toggle("is-hidden", Boolean(state.user) && !isSellerRole());
   }
-}
-
-function handleLogout() {
-  const wasAdminView = el.viewAdmin && el.viewAdmin.checked;
-  state.token = "";
-  state.user = null;
-  state.apiOrders = [];
-  state.users = [];
-  localStorage.removeItem(TOKEN_KEY);
-  renderAuthState();
-  if (el.myOrderDetail) {
-    el.myOrderDetail.classList.add("is-hidden");
-    el.myOrderDetail.innerHTML = "";
-  }
-  if (wasAdminView && el.viewStore) {
-    el.viewStore.checked = true;
-  }
-  showStoreView("account");
-  showStoreNotice("ออกจากระบบแล้ว", "success");
-  showNotice("ออกจากระบบแล้ว", "success");
-}
-
-async function restoreSession() {
-  const token = localStorage.getItem(TOKEN_KEY);
-  if (!token) {
-    return;
-  }
-  state.token = token;
-  try {
-    state.user = await apiRequest("/auth/me");
-  } catch (error) {
-    state.token = "";
-    state.user = null;
-    localStorage.removeItem(TOKEN_KEY);
-  }
-  renderAuthState();
 }
 
 async function handleLogin() {
@@ -385,11 +340,89 @@ async function handleLogin() {
   }
   try {
     const data = await apiRequest("/auth/login", { method: "POST", body: { email: email, password: password } });
+    if (data.user.role !== "customer") {
+      state.token = "";
+      state.user = null;
+      renderAuthState();
+      showStoreNotice("บัญชีนี้เป็น \"ผู้ขาย/ผู้ดูแล\" กรุณาใช้หน้าเข้าสู่ระบบผู้ขายของร้าน", "error");
+      showStoreView("seller-login");
+      return;
+    }
     state.token = data.token;
     state.user = data.user;
     localStorage.setItem(TOKEN_KEY, state.token);
     renderAuthState();
-    routeAfterLogin(data.user);
+    showStoreNotice("เข้าสู่ระบบผู้ซื้อสำเร็จ ยินดีต้อนรับ " + data.user.full_name, "success");
+    openMyOrders();
+  } catch (error) {
+    showStoreNotice(error.message, "error");
+  }
+}
+
+async function handleOwnerRegister() {
+  const full_name = el.ownerName ? el.ownerName.value.trim() : "";
+  const email = el.ownerEmail ? el.ownerEmail.value.trim() : "";
+  const password = el.ownerPassword ? el.ownerPassword.value : "";
+  if (!full_name || !email || password.length < 6) {
+    showStoreNotice("กรอกชื่อ อีเมล และรหัสผ่านอย่างน้อย 6 ตัวอักษร", "error");
+    return;
+  }
+  try {
+    const created = await apiRequest("/auth/register-seller", {
+      method: "POST",
+      body: { full_name: full_name, email: email, password: password }
+    });
+    const data = await apiRequest("/auth/login", { method: "POST", body: { email: email, password: password } });
+    state.token = data.token;
+    state.user = data.user;
+    localStorage.setItem(TOKEN_KEY, state.token);
+    renderAuthState();
+    showNotice("สมัครเจ้าของร้านสำเร็จ ยินดีต้อนรับ " + created.full_name, "success");
+    refreshFirstRunStatus();
+    switchView("admin");
+  } catch (error) {
+    showStoreNotice(error.message, "error");
+    refreshFirstRunStatus();
+  }
+}
+
+async function refreshFirstRunStatus() {
+  if (!el.firstOwnerBox) {
+    return;
+  }
+  try {
+    const status = await apiRequest("/auth/first-run");
+    el.firstOwnerBox.classList.toggle("is-hidden", !status.open);
+  } catch (error) {
+    el.firstOwnerBox.classList.add("is-hidden");
+  }
+}
+
+async function handleSellerLogin() {
+  const email = el.sellerEmail ? el.sellerEmail.value.trim() : "";
+  const password = el.sellerPassword ? el.sellerPassword.value : "";
+  if (!email || !password) {
+    showStoreNotice("กรอกอีเมลและรหัสผ่านบัญชีผู้ขายก่อนเข้าสู่ระบบ", "error");
+    return;
+  }
+  try {
+    const data = await apiRequest("/auth/login", { method: "POST", body: { email: email, password: password } });
+    if (data.user.role === "customer") {
+      state.token = "";
+      state.user = null;
+      renderAuthState();
+      showStoreNotice("บัญชีนี้เป็น \"ผู้ซื้อ\" ไม่มีสิทธิ์เข้าหลังบ้านผู้ขาย แม้รหัสผ่านจะถูกต้อง", "error");
+      return;
+    }
+    state.token = data.token;
+    state.user = data.user;
+    localStorage.setItem(TOKEN_KEY, state.token);
+    renderAuthState();
+    showNotice(
+      "เข้าสู่ระบบ" + (data.user.role === "admin" ? "ผู้ดูแล" : "ผู้ขาย") + "สำเร็จ ยินดีต้อนรับ " + data.user.full_name,
+      "success"
+    );
+    switchView("admin");
   } catch (error) {
     showStoreNotice(error.message, "error");
   }
@@ -413,11 +446,47 @@ async function handleBuyerRegister() {
     state.user = data.user;
     localStorage.setItem(TOKEN_KEY, state.token);
     renderAuthState();
-    showStoreNotice("สมัครบัญชีและเข้าสู่ระบบแล้ว บัญชีใหม่เป็น \"ผู้ซื้อ\" และประวัติคำสั่งซื้อจะถูกเก็บในบัญชีของคุณ", "success");
-    routeAfterLogin(data.user);
+    showStoreNotice("สมัครสมาชิกผู้ซื้อสำเร็จ บัญชีใหม่เป็น \"ผู้ซื้อ\" อัตโนมัติ และประวัติคำสั่งซื้อจะถูกเก็บในบัญชีของคุณ", "success");
+    openMyOrders();
   } catch (error) {
     showStoreNotice(error.message, "error");
   }
+}
+
+function handleLogout() {
+  const wasAdminView = el.viewAdmin && el.viewAdmin.checked;
+  state.token = "";
+  state.user = null;
+  state.apiOrders = [];
+  state.users = [];
+  localStorage.removeItem(TOKEN_KEY);
+  renderAuthState();
+  if (el.myOrderDetail) {
+    el.myOrderDetail.classList.add("is-hidden");
+    el.myOrderDetail.innerHTML = "";
+  }
+  if (wasAdminView && el.viewStore) {
+    el.viewStore.checked = true;
+  }
+  showStoreView(wasAdminView ? "seller-login" : "account");
+  showStoreNotice("ออกจากระบบแล้ว", "success");
+  showNotice("ออกจากระบบแล้ว", "success");
+}
+
+async function restoreSession() {
+  const token = localStorage.getItem(TOKEN_KEY);
+  if (!token) {
+    return;
+  }
+  state.token = token;
+  try {
+    state.user = await apiRequest("/auth/me");
+  } catch (error) {
+    state.token = "";
+    state.user = null;
+    localStorage.removeItem(TOKEN_KEY);
+  }
+  renderAuthState();
 }
 
 function cacheElements() {
@@ -497,6 +566,15 @@ function cacheElements() {
     adminProductCategory: byId("admin-product-category"),
     adminProductCount: byId("admin-product-count"),
     adminProductBody: byId("admin-product-body"),
+    sellerEntry: byId("seller-entry"),
+    sellerEmail: byId("seller-email"),
+    sellerPassword: byId("seller-password"),
+    sellerLoginBtn: byId("seller-login-btn"),
+    firstOwnerBox: byId("first-owner-box"),
+    ownerName: byId("owner-name"),
+    ownerEmail: byId("owner-email"),
+    ownerPassword: byId("owner-password"),
+    ownerRegisterBtn: byId("owner-register-btn"),
     sellerInfo: byId("seller-info"),
     sellerWho: byId("seller-who"),
     sellerLogout: byId("seller-logout"),
@@ -601,7 +679,7 @@ function renderProducts() {
 
 function showStoreView(view, skipScroll) {
   const targets = storeViews[view] || storeViews.home;
-  const managed = ["home", "features", "categories", "featured", "about", "account", "my-orders", "products", "product-detail", "cart-area", "checkout", "order-success"];
+  const managed = ["home", "features", "categories", "featured", "about", "account", "seller-login", "my-orders", "products", "product-detail", "cart-area", "checkout", "order-success"];
   const changed = state.storeView !== view;
 
   managed.forEach(function (id) {
@@ -615,6 +693,10 @@ function showStoreView(view, skipScroll) {
 
   if (view === "cart-area") {
     renderCart();
+  }
+
+  if (view === "seller-login") {
+    refreshFirstRunStatus();
   }
 
   if (changed && !skipScroll) {
@@ -2071,7 +2153,7 @@ function switchView(view) {
     if (state.user) {
       showStoreNotice("บัญชีผู้ซื้อเข้าถึงหลังบ้านไม่ได้ กรุณาใช้บัญชีผู้ขายหรือผู้ดูแล", "error");
     } else {
-      showStoreView("account");
+      showStoreView("seller-login");
       showStoreNotice("กรุณาเข้าสู่ระบบด้วยบัญชีผู้ขายหรือผู้ดูแลก่อนเข้าหลังบ้าน", "error");
     }
     return;
@@ -2092,6 +2174,18 @@ function switchView(view) {
   }
 }
 
+function handleSellerEntry() {
+  if (isSellerRole()) {
+    switchView("admin");
+    return;
+  }
+  if (el.viewStore) {
+    el.viewStore.checked = true;
+  }
+  closeSidebar();
+  showStoreView("seller-login");
+}
+
 function handleViewChange() {
   closeSidebar();
   syncAdminTab();
@@ -2102,8 +2196,8 @@ function handleViewChange() {
     if (state.user) {
       showStoreNotice("บัญชีผู้ซื้อเข้าถึงหลังบ้านไม่ได้", "error");
     } else {
-      showStoreView("account");
-      showStoreNotice("กรุณาเข้าสู่ระบบก่อนเข้าหลังบ้าน", "error");
+      showStoreView("seller-login");
+      showStoreNotice("กรุณาเข้าสู่ระบบผู้ขายก่อนเข้าหลังบ้าน", "error");
     }
   }
 }
@@ -2191,6 +2285,14 @@ function bindEvents() {
       state.adminCategory = el.adminProductCategory.value;
       renderAdminProducts();
     });
+  }
+
+  if (el.sellerLoginBtn) {
+    el.sellerLoginBtn.addEventListener("click", handleSellerLogin);
+  }
+
+  if (el.ownerRegisterBtn) {
+    el.ownerRegisterBtn.addEventListener("click", handleOwnerRegister);
   }
 
   if (el.sellerLogout) {
@@ -2282,7 +2384,7 @@ function bindEvents() {
 
   document.querySelectorAll('label[for="view-admin"]').forEach(function (label) {
     label.addEventListener("click", function () {
-      switchView("admin");
+      handleSellerEntry();
     });
   });
 

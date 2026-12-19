@@ -292,6 +292,38 @@ app.post("/api/auth/login", async (req, res) => {
   res.json({ token, user: { id: user.id, full_name: user.full_name, email: user.email, role: user.role } });
 });
 
+app.get("/api/auth/first-run", async (req, res) => {
+  const row = await env.DB.prepare(
+    "SELECT COUNT(*) AS count FROM users WHERE role IN ('seller', 'admin')"
+  ).first();
+  res.json({ open: Number(row.count) === 0 });
+});
+
+app.post("/api/auth/register-seller", async (req, res) => {
+  const body = req.body || {};
+  const full_name = text(body.full_name, 100);
+  const email = normalizeEmail(body.email);
+  const password = normalizePassword(body.password);
+  if (!full_name || !/^\S+@\S+\.\S+$/.test(email) || password.length < 6) {
+    return res.status(400).json({ error: "กรอกชื่อ อีเมล และรหัสผ่านอย่างน้อย 6 ตัวอักษร" });
+  }
+  const claimed = await env.DB.prepare(
+    "SELECT COUNT(*) AS count FROM users WHERE role IN ('seller', 'admin')"
+  ).first();
+  if (Number(claimed.count) > 0) {
+    return res.status(403).json({ error: "ร้านนี้มีผู้ขาย/ผู้ดูแลแล้ว การสมัครเจ้าของร้านปิดตัวลงแล้ว" });
+  }
+  const exists = await env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first();
+  if (exists) {
+    return res.status(409).json({ error: "อีเมลนี้มีอยู่แล้ว" });
+  }
+  const password_hash = await hashPassword(password);
+  const user = await env.DB.prepare(
+    "INSERT INTO users (full_name, email, password_hash, role) VALUES (?, ?, ?, 'seller') RETURNING id, full_name, email, role, created_at"
+  ).bind(full_name, email, password_hash).first();
+  res.status(201).json(user);
+});
+
 app.get("/api/auth/me", async (req, res) => {
   const user = await requireUser(req, res);
   if (user) {

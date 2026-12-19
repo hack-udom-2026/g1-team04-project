@@ -57,7 +57,7 @@
             <svg class="icon"><use href="#i-user"></use></svg>
             <span id="account-chip-name">บัญชีของฉัน</span>
           </a>
-          <label class="admin-entry" for="view-admin">
+          <label class="admin-entry" for="view-admin" id="seller-entry">
             <svg class="icon"><use href="#i-user"></use></svg>
             <span>สำหรับผู้ขาย</span>
           </label>
@@ -247,30 +247,71 @@
 
       <section class="container section is-hidden" id="account">
         <div class="section-head">
-          <div><span class="eyebrow">บัญชีผู้ใช้</span><h2>เข้าสู่ระบบ</h2></div>
+          <div><span class="eyebrow">ระบบผู้ซื้อ</span><h2>เข้าสู่ระบบผู้ซื้อ</h2></div>
           <a class="text-link" href="#products">← กลับไปเลือกสินค้า</a>
         </div>
         <div class="account-grid">
           <form class="form-grid account-card" id="buyer-auth">
             <div class="form-field"><label for="buyer-name">ชื่อ-นามสกุล (ใช้ตอนสมัครบัญชีใหม่)</label><input id="buyer-name" type="text" placeholder="ชื่อ-นามสกุล"></div>
-            <div class="form-field"><label for="buyer-email">อีเมล</label><input id="buyer-email" type="email" placeholder="you@example.com" required></div>
+            <div class="form-field"><label for="buyer-email">อีเมลผู้ซื้อ</label><input id="buyer-email" type="email" placeholder="you@example.com" required></div>
             <div class="form-field"><label for="buyer-password">รหัสผ่าน (อย่างน้อย 6 ตัวอักษร)</label><input id="buyer-password" type="password" placeholder="รหัสผ่าน" required></div>
             <div class="form-actions form-field--full">
-              <button class="btn btn--primary" id="buyer-login-btn" type="button">เข้าสู่ระบบ</button>
-              <button class="btn btn--outline" id="buyer-register-btn" type="button">สมัครบัญชีใหม่</button>
+              <button class="btn btn--primary" id="buyer-login-btn" type="button">เข้าสู่ระบบผู้ซื้อ</button>
+              <button class="btn btn--outline" id="buyer-register-btn" type="button">สมัครสมาชิกผู้ซื้อ</button>
+            </div>
+            <div class="form-actions form-field--full">
+              <a class="btn btn--outline btn--small" href="#seller-login">เป็นผู้ขายของร้าน? ไปหน้าเข้าสู่ระบบผู้ขาย →</a>
             </div>
           </form>
           <article class="about-card">
-            <h3>หน้าล็อกอินเดียวสำหรับทุกบทบาท</h3>
+            <h3>หน้านี้สำหรับผู้ซื้อ</h3>
             <ul class="about-points">
-              <li><strong>ผู้ซื้อ</strong> — ล็อกอินแล้วไปหน้า "คำสั่งซื้อของฉัน" ของบัญชีตัวเอง</li>
-              <li><strong>ผู้ขาย / ผู้ดูแล</strong> — ล็อกอินแล้วเข้าหลังบ้านของร้านทันที</li>
-              <li>ผู้สมัครใหม่ได้บทบาท "ผู้ซื้อ" อัตโนมัติ — ระบบตรวจบทบาทจากฐานข้อมูลทุกครั้ง</li>
+              <li>สมัครใหม่ได้บทบาท "ผู้ซื้อ" อัตโนมัติ — ล็อกอินแล้วไปหน้าบัญชีผู้ซื้อของคุณ</li>
+              <li>ประวัติคำสั่งซื้อเก็บในฐานข้อมูลของร้าน เห็นเฉพาะของบัญชีตัวเอง ทุกอุปกรณ์</li>
+              <li>เดินดูสินค้าได้โดยไม่ต้องล็อกอิน</li>
             </ul>
-            <h3>ทำไมต้องเข้าสู่ระบบ?</h3>
-            <p>ประวัติคำสั่งซื้อถูกเก็บในฐานข้อมูลของร้าน เห็นเฉพาะของบัญชีตัวเอง กลับมาใช้ใหม่ทุกอุปกรณ์</p>
-            <p class="hint">ผู้ซื้อยังเดินดูสินค้าได้โดยไม่ต้องล็อกอิน</p>
+            <p class="hint">บัญชีผู้ขาย/ผู้ดูแลต้องใช้หน้าเข้าสู่ระบบผู้ขายของร้าน (ลิงก์ด้านบน)</p>
           </article>
+        </div>
+      </section>
+
+      <section class="container section is-hidden" id="seller-login">
+        <div class="section-head">
+          <div><span class="eyebrow">ระบบผู้ขาย</span><h2>เข้าสู่ระบบผู้ขาย</h2></div>
+          <a class="text-link" href="#products">← กลับหน้าร้าน</a>
+        </div>
+        <div class="account-grid">
+          <form class="form-grid account-card" id="seller-auth">
+            <div class="form-field"><label for="seller-email">อีเมลบัญชีผู้ขาย / ผู้ดูแล</label><input id="seller-email" type="email" placeholder="seller@example.com" autocomplete="off" required></div>
+            <div class="form-field"><label for="seller-password">รหัสผ่าน</label><input id="seller-password" type="password" placeholder="รหัสผ่าน" autocomplete="new-password" required></div>
+            <div class="form-actions form-field--full">
+              <button class="btn btn--primary" id="seller-login-btn" type="button">เข้าสู่ระบบหลังบ้านผู้ขาย</button>
+            </div>
+            <p class="hint form-field--full">บัญชีผู้ขายต้องได้รับอนุมัติบทบาทจากผู้ดูแลระบบเท่านั้น — บัญชีผู้ซื้อใช้หน้านี้ไม่ได้ แม้รหัสผ่านจะถูกต้อง</p>
+            <div class="form-actions form-field--full">
+              <a class="btn btn--outline btn--small" href="#account">เป็นผู้ซื้อ? ไปหน้าเข้าสู่ระบบผู้ซื้อ →</a>
+            </div>
+          </form>
+          <article class="about-card">
+            <h3>หน้านี้สำหรับใคร</h3>
+            <ul class="about-points">
+              <li><strong>ผู้ขาย / ผู้ดูแลของร้าน</strong> — ล็อกอินแล้วเข้าหลังบ้านเพื่อจัดการสินค้า สต็อก และคำสั่งซื้อ</li>
+              <li>ผู้ซื้อทั่วไปไม่ต้องใช้หน้านี้ — ช้อปได้เลยที่หน้าร้าน</li>
+              <li>ระบบตรวจบทบาทจากฐานข้อมูลจริงทุกครั้ง ไม่เชื่อค่าจากหน้าเว็บ</li>
+            </ul>
+          </article>
+        </div>
+        <div class="panel is-hidden" id="first-owner-box">
+          <div class="panel-head"><div><h2>เปิดร้านครั้งแรก — สมัครเจ้าของร้าน</h2><p>ใช้ได้เฉพาะตอนระบบยังไม่มีผู้ขาย คนแรกที่สมัครที่นี่จะได้บทบาทผู้ขายทันที จากนั้นปิดตัวเอง</p></div></div>
+          <div class="form-grid">
+            <div class="form-field"><label for="owner-name">ชื่อ-นามสกุลเจ้าของร้าน</label><input id="owner-name" type="text" placeholder="ชื่อ-นามสกุล"></div>
+            <div class="form-field"><label for="owner-email">อีเมลเจ้าของร้าน</label><input id="owner-email" type="email" placeholder="owner@smileshop.example" autocomplete="off"></div>
+            <div class="form-field"><label for="owner-password">รหัสผ่าน (อย่างน้อย 6 ตัวอักษร)</label><input id="owner-password" type="password" placeholder="รหัสผ่าน" autocomplete="new-password"></div>
+            <div class="form-actions form-field--full">
+              <button class="btn btn--primary" id="owner-register-btn" type="button">สมัครเจ้าของร้านและเข้าหลังบ้าน</button>
+            </div>
+            <p class="hint form-field--full">เมื่อร้านมีผู้ขายแล้ว ปุ่มนี้จะปิดตัวเอง — ผู้ที่สมัครภายหลักจะได้บทบาทผู้ซื้อตามกฎระบบ</p>
+          </div>
         </div>
       </section>
 

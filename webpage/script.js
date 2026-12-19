@@ -314,9 +314,6 @@ function renderSellerBox() {
 function renderAuthState() {
   renderSellerBox();
 
-  if (el.accountChipName) {
-    el.accountChipName.textContent = state.user ? state.user.full_name : "บัญชีของฉัน";
-  }
   if (el.accountBarName && state.user) {
     el.accountBarName.textContent = state.user.full_name;
   }
@@ -528,7 +525,7 @@ function cacheElements() {
     checkoutTotal: byId("checkout-total"),
     successOrderId: byId("success-order-id"),
     successDetail: byId("success-detail"),
-    accountChipName: byId("account-chip-name"),
+    buyerEntry: byId("buyer-entry"),
     buyerName: byId("buyer-name"),
     buyerEmail: byId("buyer-email"),
     buyerPassword: byId("buyer-password"),
@@ -718,6 +715,11 @@ function handleStoreLink(event) {
   event.preventDefault();
 
   if (view === "my-orders") {
+    openMyOrders();
+    return;
+  }
+
+  if (view === "account" && state.user && !isSellerRole()) {
     openMyOrders();
     return;
   }
